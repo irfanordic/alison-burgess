@@ -7,3 +7,4 @@
 - Every table except global reference data carries `firm_id` (multi-tenancy). Money is stored as integer cents. Legal dates are date-only columns.
 - The user is learning: explain new concepts briefly in plain language as you go.
 - Use fictional people only in seed/demo data; never real client data in development.
+- Learning notes for the user live in `docs/learning/` (one lesson per milestone step). Add a new lesson when a step introduces new concepts.

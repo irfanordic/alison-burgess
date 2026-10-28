@@ -54,10 +54,11 @@ class AuditLogTest extends TestCase
     {
         $owner = $this->member(Role::Owner);
         Audit::record('some.event', $owner, actor: $owner);
+        Audit::record('auth.login_failed', metadata: ['email' => 'nobody@example.test']); // no firm
 
         $this->assertGuest();
         $this->assertSame(0, AuditLog::count());
-        $this->assertSame(1, AuditLog::withoutGlobalScopes()->count());
+        $this->assertSame(2, AuditLog::withoutGlobalScopes()->count());
     }
 
     public function test_entries_cannot_be_changed_through_the_model(): void
