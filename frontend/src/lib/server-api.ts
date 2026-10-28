@@ -1,0 +1,49 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import type { HealthResponse, Me } from "./types";
+
+const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
+const FRONTEND_URL = process.env.FRONTEND_URL ?? "http://localhost:3000";
+
+/**
+ * Calls Laravel from the Next.js server on behalf of the current visitor:
+ * forwards their cookies, and sends our own URL as Referer so Sanctum
+ * recognises the request as coming from our first-party frontend.
+ */
+async function backendFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const cookieHeader = (await cookies()).toString();
+
+  return fetch(`${BACKEND_URL}${path}`, {
+    ...init,
+    headers: {
+      Accept: "application/json",
+      Referer: FRONTEND_URL,
+      ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+      ...init.headers,
+    },
+  });
+}
+
+/** The logged-in user, or a redirect to /login. */
+export async function getCurrentUser(): Promise<Me> {
+  const res = await backendFetch("/api/me");
+
+  if (res.status === 401) {
+    redirect("/login");
+  }
+  if (!res.ok) {
+    throw new Error(`GET /api/me failed with ${res.status}`);
+  }
+  return (await res.json()) as Me;
+}
+
+export async function getHealth(): Promise<HealthResponse | null> {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/health`, { headers: { Accept: "application/json" } });
+    return (await res.json()) as HealthResponse;
+  } catch {
+    // Network error: the API isn't running or isn't reachable.
+    return null;
+  }
+}

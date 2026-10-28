@@ -2,24 +2,43 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
+use App\Models\Firm;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
+/**
+ * Local demo data. Every person here is fictional — never seed real client data.
+ *
+ * Demo logins (password for all: demo-password-123):
+ *   owner@demo.test     — Owner
+ *   lawyer@demo.test    — Lawyer
+ *   paralegal@demo.test — Paralegal
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    public const DEMO_PASSWORD = 'demo-password-123';
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $firm = Firm::create(['name' => 'Demo Law Office']);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $people = [
+            ['Morgan Hale', 'owner@demo.test', Role::Owner],
+            ['Sam Ortiz', 'lawyer@demo.test', Role::Lawyer],
+            ['Jamie Chen', 'paralegal@demo.test', Role::Paralegal],
+        ];
+
+        foreach ($people as [$name, $email, $role]) {
+            $user = User::create([
+                'name' => $name,
+                'email' => $email,
+                'password' => Hash::make(self::DEMO_PASSWORD),
+                'current_firm_id' => $firm->id,
+            ]);
+
+            $firm->memberships()->create(['user_id' => $user->id, 'role' => $role]);
+        }
     }
 }

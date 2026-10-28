@@ -26,7 +26,7 @@ podman compose up -d
 cd backend
 composer install
 cp .env.example .env && php artisan key:generate   # first time only
-php artisan migrate
+php artisan migrate --seed                         # tables + fictional demo firm
 php artisan serve
 
 # 3. Frontend → http://localhost:3000   (in another terminal)
@@ -37,6 +37,14 @@ pnpm dev
 ```
 
 The home page shows a green "API and database connected" line when all three pieces are running.
+
+**Demo logins:** the seeder creates a fictional firm with an owner, a lawyer and a paralegal. Emails and the shared demo password are listed at the top of `backend/database/seeders/DatabaseSeeder.php`. Reset everything with `php artisan migrate:fresh --seed`.
+
+## How the pieces talk
+
+- The browser only ever talks to `localhost:3000`. Requests to `/backend/*` are forwarded by Next.js to Laravel (a *rewrite*), so Laravel's session cookie is first-party and no CORS setup is needed.
+- Server-rendered pages call Laravel directly from the Next.js server, forwarding the visitor's cookies (`frontend/src/lib/server-api.ts`).
+- Laravel decides everything: who is logged in (Fortify + Sanctum), which firm's data they see (`BelongsToFirm` scope), and what they may do (gates from `App\Enums\Role`).
 
 ## Checks
 

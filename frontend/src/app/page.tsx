@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { getHealth } from "@/lib/api";
+import { getHealth } from "@/lib/server-api";
 
 export default function Home() {
   return (
@@ -7,8 +8,22 @@ export default function Home() {
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Alison Burgess</h1>
         <p className="text-zinc-600 dark:text-zinc-400">
-          Practice management for solo lawyers. Foundation in progress.
+          Practice management for solo lawyers in estate planning, probate, guardianship and mental-health defense.
         </p>
+      </div>
+      <div className="flex gap-3">
+        <Link
+          href="/login"
+          className="rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900"
+        >
+          Log in
+        </Link>
+        <Link
+          href="/register"
+          className="rounded-md border border-zinc-300 px-4 py-2.5 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+        >
+          Create your firm account
+        </Link>
       </div>
       <Suspense fallback={<StatusRow label="Checking API…" tone="muted" />}>
         <ApiStatus />
