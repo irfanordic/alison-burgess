@@ -25,6 +25,19 @@ async function backendFetch(path: string, init: RequestInit = {}): Promise<Respo
   });
 }
 
+/** GET a backend path as the current visitor. Doesn't throw on 4xx — callers decide. */
+export async function backendGet<T>(path: string): Promise<{ status: number; data: T | null }> {
+  const res = await backendFetch(path);
+  const data = res.headers.get("content-type")?.includes("json") ? ((await res.json()) as T) : null;
+  return { status: res.status, data };
+}
+
+/** The logged-in user, or null for visitors (no redirect). */
+export async function getOptionalUser(): Promise<Me | null> {
+  const { status, data } = await backendGet<Me>("/api/me");
+  return status === 200 ? data : null;
+}
+
 /** The logged-in user, or a redirect to /login. */
 export async function getCurrentUser(): Promise<Me> {
   const res = await backendFetch("/api/me");

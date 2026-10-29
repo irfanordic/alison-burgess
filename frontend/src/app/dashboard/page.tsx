@@ -40,7 +40,10 @@ async function Dashboard() {
         <Link href="/settings/security" className="underline underline-offset-4">
           Security settings
         </Link>{" "}
-        — turn on two-factor login.
+        — turn on two-factor login. ·{" "}
+        <Link href="/settings/members" className="underline underline-offset-4">
+          Team
+        </Link>
       </p>
 
       <section className="space-y-2">
