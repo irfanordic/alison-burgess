@@ -48,7 +48,9 @@ The home page shows a green "API and database connected" line when all three pie
 
 ## Checks
 
+The same checks run in CI on every push and pull request (`.github/workflows/ci.yml`):
+
 ```bash
-cd backend && php artisan test
-cd frontend && pnpm exec tsc --noEmit && pnpm lint
+cd backend && vendor/bin/pint --test && php artisan test
+cd frontend && pnpm typecheck && pnpm lint && pnpm build
 ```
