@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'type', 'first_name', 'last_name', 'organization_name', 'aliases',
@@ -69,5 +70,15 @@ class Contact extends Model
                 ->orWhere('email', 'ilike', $like)
                 ->orWhereRaw('aliases::text ilike ?', [$like]);
         });
+    }
+
+    /**
+     * Every role this contact has had, in every matter.
+     *
+     * @return HasMany<MatterParticipant, $this>
+     */
+    public function participations(): HasMany
+    {
+        return $this->hasMany(MatterParticipant::class);
     }
 }

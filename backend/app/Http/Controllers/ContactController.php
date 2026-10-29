@@ -50,7 +50,11 @@ class ContactController extends Controller
 
     public function show(Contact $contact): ContactResource
     {
-        return ContactResource::make($contact);
+        // "One person across the years": every matter they've been part of, newest first.
+        return ContactResource::make($contact->load([
+            'participations' => fn ($query) => $query->latest('id'),
+            'participations.matter:id,reference,title,status,practice_area',
+        ]));
     }
 
     public function update(ContactRequest $request, Contact $contact): ContactResource

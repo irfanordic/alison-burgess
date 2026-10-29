@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { groupRolesByMatter } from "@/lib/matters";
 import { backendGet } from "@/lib/server-api";
 import type { Contact } from "@/lib/types";
 import { ContactForm } from "../contact-form";
@@ -46,6 +47,30 @@ async function ContactDetail({ params }: { params: PageProps<"/contacts/[id]">["
           <p className="text-sm text-muted-foreground">Also known as {contact.aliases.join(", ")}</p>
         )}
       </div>
+      {contact.matters && contact.matters.length > 0 && (
+        <section className="space-y-2 rounded-lg border p-4">
+          <h2 className="text-sm font-medium">Matters</h2>
+          <ul className="divide-y">
+            {groupRolesByMatter(contact.matters, (matter) => matter.role_label ?? matter.role).map((matter) => (
+              <li key={matter.reference} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <Link href={`/matters/${matter.matter_id}`} className="hover:underline">
+                  <span className="mr-2 font-mono text-xs text-muted-foreground">{matter.reference}</span>
+                  {matter.title}
+                </Link>
+                <span className="flex items-center gap-1">
+                  {matter.roles.map((role) => (
+                    <Badge key={role} variant="secondary">
+                      {role}
+                    </Badge>
+                  ))}
+                  {matter.status === "closed" && <Badge variant="outline">Closed</Badge>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* key: remount the form with fresh defaults after a save */}
       <ContactForm key={contact.updated_at} contact={contact} />
     </div>

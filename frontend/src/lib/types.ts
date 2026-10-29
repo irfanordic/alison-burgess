@@ -68,6 +68,7 @@ export type Contact = {
   archived_at: string | null;
   created_at: string;
   updated_at: string;
+  matters?: MatterRole[];
 };
 
 /** Laravel's paginated resource collection */
@@ -88,6 +89,7 @@ export type ConflictHit = {
   matched_value: string;
   score: number;
   strength: "exact" | "strong" | "possible";
+  matters?: MatterRole[];
 };
 
 export type ConflictParty = { name: string; email: string | null };
@@ -106,3 +108,53 @@ export type ConflictCheck = {
   decided_by?: string | null;
   decided_at: string | null;
 };
+
+export type PracticeArea = "estate_planning" | "probate" | "guardianship" | "mental_health" | "other";
+export type PayerType = "private_flat_fee" | "private_hourly" | "court_appointed";
+export type ParticipantRole =
+  | "client"
+  | "respondent"
+  | "petitioner"
+  | "personal_representative"
+  | "decedent"
+  | "guardian"
+  | "family_member"
+  | "opposing_party"
+  | "opposing_counsel"
+  | "clinician"
+  | "court"
+  | "other";
+
+export type Participant = {
+  id: number;
+  role: ParticipantRole;
+  role_label: string;
+  notes: string | null;
+  contact: { id: number; display_name: string; type: ContactType; email: string | null; phone: string | null; archived: boolean };
+};
+
+/** Shape of a matter from /api/matters */
+export type Matter = {
+  id: number;
+  reference: string;
+  title: string;
+  practice_area: PracticeArea;
+  practice_area_label: string;
+  payer_type: PayerType;
+  payer_type_label: string;
+  status: "open" | "closed";
+  stage: string | null;
+  docket_number: string | null;
+  description: string | null;
+  opened_on: string;
+  closed_on: string | null;
+  closing_reason: string | null;
+  responsible_user?: { id: number; name: string } | null;
+  conflict_check?: { id: number; decision: ConflictDecision | null } | null;
+  clients?: string[];
+  participants?: Participant[];
+  updated_at: string;
+};
+
+/** A contact's role in one matter (on the contact page, and in conflict results). */
+export type MatterRole = { matter_id?: number; reference: string; title: string; status: "open" | "closed"; role: string; role_label?: string };

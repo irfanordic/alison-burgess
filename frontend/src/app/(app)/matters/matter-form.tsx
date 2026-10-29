@@ -1,0 +1,134 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { ContactPicker } from "@/components/contact-picker";
+import { Field, FormError } from "@/components/form";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { send } from "@/lib/client-api";
+import { PAYER_TYPES, PRACTICE_AREAS, selectClass } from "@/lib/matters";
+import type { Contact, Matter } from "@/lib/types";
+
+type Option = { id: number; label: string };
+
+type Props = {
+  matter?: Matter;
+  teammates: Option[];
+  clearedChecks: Option[];
+};
+
+function Select({ id, label, error, children, ...props }: React.ComponentProps<"select"> & { id: string; label: string; error?: string[] }) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <select id={id} name={id} aria-invalid={error ? true : undefined} className={selectClass} {...props}>
+        {children}
+      </select>
+      {error && <p className="text-sm text-destructive">{error[0]}</p>}
+    </div>
+  );
+}
+
+/** Open a new matter (no `matter`) or edit one. The client is chosen only when opening. */
+export function MatterForm({ matter, teammates, clearedChecks }: Props) {
+  const router = useRouter();
+  const [client, setClient] = useState<Pick<Contact, "id" | "display_name" | "type" | "email"> | null>(null);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    const body = {
+      ...form,
+      responsible_user_id: form.responsible_user_id || null,
+      conflict_check_id: form.conflict_check_id || null,
+      opened_on: form.opened_on || null,
+      ...(matter ? {} : { client_contact_id: client?.id ?? null }),
+    };
+
+    setPending(true);
+    setMessage(null);
+    setErrors({});
+    const result = matter
+      ? await send<{ data: Matter }>("PUT", `/api/matters/${matter.id}`, body)
+      : await send<{ data: Matter }>("POST", "/api/matters", body);
+    setPending(false);
+
+    if (!result.ok) {
+      setErrors(result.errors);
+      if (!Object.keys(result.errors).length) setMessage(result.message);
+      return;
+    }
+
+    router.push(`/matters/${result.data.data.id}`);
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-6">
+      <FormError message={message} />
+
+      <Field label="Title" name="title" defaultValue={matter?.title ?? ""} placeholder="e.g. Guardianship defense — Elena Rivera" required autoFocus error={errors.title} />
+
+      {!matter && <ContactPicker label="Client" value={client} onChange={setClient} error={errors.client_contact_id} />}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Select id="practice_area" label="Practice area" defaultValue={matter?.practice_area ?? "estate_planning"} error={errors.practice_area}>
+          {PRACTICE_AREAS.map((area) => (
+            <option key={area.value} value={area.value}>
+              {area.label}
+            </option>
+          ))}
+        </Select>
+        <Select id="payer_type" label="Who pays" defaultValue={matter?.payer_type ?? "private_flat_fee"} error={errors.payer_type}>
+          {PAYER_TYPES.map((payer) => (
+            <option key={payer.value} value={payer.value}>
+              {payer.label}
+            </option>
+          ))}
+        </Select>
+        <Select id="responsible_user_id" label="Responsible lawyer" defaultValue={matter?.responsible_user?.id ?? ""} error={errors.responsible_user_id}>
+          <option value="">— Not assigned —</option>
+          {teammates.map((person) => (
+            <option key={person.id} value={person.id}>
+              {person.label}
+            </option>
+          ))}
+        </Select>
+        <Field label="Opened on" name="opened_on" type="date" defaultValue={matter?.opened_on ?? ""} error={errors.opened_on} />
+        <Field label="Docket number (optional)" name="docket_number" defaultValue={matter?.docket_number ?? ""} error={errors.docket_number} />
+        <Select id="conflict_check_id" label="Conflict check (optional)" defaultValue={matter?.conflict_check?.id ?? ""} error={errors.conflict_check_id}>
+          <option value="">— None linked —</option>
+          {clearedChecks.map((check) => (
+            <option key={check.id} value={check.id}>
+              {check.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <div className="grid gap-1.5">
+        <Label htmlFor="description">Description (optional)</Label>
+        <textarea
+          id="description"
+          name="description"
+          rows={3}
+          defaultValue={matter?.description ?? ""}
+          className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+        />
+      </div>
+
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending} className="h-9">
+          {pending ? "Saving…" : matter ? "Save changes" : "Open matter"}
+        </Button>
+        <Button type="button" variant="ghost" className="h-9" onClick={() => router.back()}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}

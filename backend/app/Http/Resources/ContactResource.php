@@ -34,6 +34,14 @@ class ContactResource extends JsonResource
             'date_of_birth' => $this->date_of_birth?->format('Y-m-d'),
             'notes' => $this->notes,
             'archived_at' => $this->archived_at?->toIso8601String(),
+            'matters' => $this->whenLoaded('participations', fn () => $this->participations->map(fn ($participation) => [
+                'matter_id' => $participation->matter->id,
+                'reference' => $participation->matter->reference,
+                'title' => $participation->matter->title,
+                'status' => $participation->matter->status,
+                'role' => $participation->role->value,
+                'role_label' => $participation->role->label(),
+            ])->values()),
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];

@@ -3,6 +3,8 @@
 namespace App\Actions;
 
 use App\Models\Contact;
+use App\Models\MatterParticipant;
+use Illuminate\Support\Collection;
 
 /**
  * Searches the current firm's contacts — including archived ones, because
@@ -66,12 +68,36 @@ class SearchForConflicts
             })
             ->get();
 
+        $roles = $this->rolesFor($rows->pluck('id'));
+
         return $rows
-            ->map(fn (Contact $contact) => $this->describe($contact, $name))
+            ->map(fn (Contact $contact) => $this->describe($contact, $name) + ['matters' => $roles->get($contact->id, [])])
             ->sortByDesc('score')
             ->take(self::MAX_HITS_PER_PARTY)
             ->values()
             ->all();
+    }
+
+    /**
+     * Each contact's roles across all matters, keyed by contact id — so the
+     * lawyer sees "client in 2026-0001 (closed)", not just a name.
+     *
+     * @param  Collection<int, int>  $contactIds
+     * @return Collection<int, list<array<string, string>>>
+     */
+    private function rolesFor(Collection $contactIds): Collection
+    {
+        return MatterParticipant::query()
+            ->whereIn('contact_id', $contactIds)
+            ->with('matter:id,reference,title,status')
+            ->get()
+            ->groupBy('contact_id')
+            ->map(fn (Collection $participations) => $participations->map(fn (MatterParticipant $participation) => [
+                'reference' => $participation->matter->reference,
+                'title' => $participation->matter->title,
+                'status' => $participation->matter->status,
+                'role' => $participation->role->label(),
+            ])->values()->all());
     }
 
     /**

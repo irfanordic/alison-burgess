@@ -4,6 +4,8 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MatterController;
+use App\Http\Controllers\MatterParticipantController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PublicInvitationController;
@@ -32,6 +34,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/invitations', [InvitationController::class, 'store']);
     Route::apiResource('contacts', ContactController::class);
     Route::apiResource('conflict-checks', ConflictCheckController::class)->only(['index', 'store', 'show']);
+    Route::apiResource('matters', MatterController::class)->except('destroy');
+    Route::post('/matters/{matter}/close', [MatterController::class, 'close']);
+    Route::post('/matters/{matter}/participants', [MatterParticipantController::class, 'store']);
+    Route::delete('/matters/{matter}/participants/{participant}', [MatterParticipantController::class, 'destroy'])->scopeBindings();
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
 });
 

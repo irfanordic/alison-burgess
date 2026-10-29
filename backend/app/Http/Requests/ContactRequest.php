@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Contact;
+use App\Support\BusinessDate;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -38,7 +39,7 @@ class ContactRequest extends FormRequest
             'city' => ['nullable', 'string', 'max:100'],
             'state' => ['nullable', 'string', 'size:2', 'alpha'],
             'postal_code' => ['nullable', 'string', 'max:10'],
-            'date_of_birth' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            'date_of_birth' => ['nullable', 'date_format:Y-m-d', 'before:'.BusinessDate::today()],
             'notes' => ['nullable', 'string', 'max:5000'],
         ];
     }
