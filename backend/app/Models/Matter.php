@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PayerType;
+use App\Enums\PracticeArea;
+use App\Models\Concerns\BelongsToFirm;
+use App\Support\BusinessDate;
+use Database\Factories\MatterFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+
+#[Fillable([
+    'title', 'practice_area', 'payer_type', 'responsible_user_id',
+    'conflict_check_id', 'docket_number', 'description', 'opened_on',
+])]
+class Matter extends Model
+{
+    /** @use HasFactory<MatterFactory> */
+    use BelongsToFirm, HasFactory;
+
+    public const STATUS_OPEN = 'open';
+
+    public const STATUS_CLOSED = 'closed';
+
+    /**
+     * Mirrors the column default. Without it, a freshly created model says
+     * status = null until it's re-read, because Postgres filled in the default.
+     */
+    protected $attributes = ['status' => self::STATUS_OPEN];
+
+    protected function casts(): array
+    {
+        return [
+            'practice_area' => PracticeArea::class,
+            'payer_type' => PayerType::class,
+            'opened_on' => 'date:Y-m-d',
+            'closed_on' => 'date:Y-m-d',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Matter $matter): void {
+            $matter->assignReference();
+        });
+    }
+
+    /**
+     * Gives the matter the firm's next number for the year, e.g. "2026-0007".
+     *
+     * Two people opening matters at the same moment could both read "6" and both
+     * pick "7". Locking the firm's row makes the second request wait until the
+     * first has saved; the unique index is the final safety net.
+     */
+    private function assignReference(): void
+    {
+        $this->year ??= (int) ($this->opened_on?->format('Y') ?? BusinessDate::now()->format('Y'));
+
+        DB::table('firms')->where('id', $this->firm_id)->lockForUpdate()->first();
+
+        $last = static::withoutGlobalScopes()
+            ->where('firm_id', $this->firm_id)
+            ->where('year', $this->year)
+            ->max('sequence');
+
+        $this->sequence = ((int) $last) + 1;
+        $this->reference = sprintf('%d-%04d', $this->year, $this->sequence);
+    }
+
+    public function isOpen(): bool
+    {
+        return $this->status === self::STATUS_OPEN;
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        $query->where(function (Builder $query) use ($like) {
+            $query->where('title', 'ilike', $like)
+                ->orWhere('reference', 'ilike', $like)
+                ->orWhere('docket_number', 'ilike', $like)
+                ->orWhereHas('participants.contact', fn (Builder $query) => $query->where('display_name', 'ilike', $like));
+        });
+    }
+
+    /** @return HasMany<MatterParticipant, $this> */
+    public function participants(): HasMany
+    {
+        return $this->hasMany(MatterParticipant::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function responsibleUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_user_id');
+    }
+
+    /** @return BelongsTo<ConflictCheck, $this> */
+    public function conflictCheck(): BelongsTo
+    {
+        return $this->belongsTo(ConflictCheck::class);
+    }
+}

@@ -30,7 +30,7 @@ export const NAVIGATION: NavSection[] = [
   {
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/matters", label: "Matters", icon: FolderKanban, soon: true },
+      { href: "/matters", label: "Matters", icon: FolderKanban },
       { href: "/contacts", label: "Contacts", icon: UsersRound },
       { href: "/conflicts", label: "Conflict checks", icon: ScanSearch },
       { href: "/calendar", label: "Calendar", icon: CalendarDays, soon: true },

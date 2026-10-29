@@ -1,0 +1,122 @@
+import { Pencil } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { backendGet } from "@/lib/server-api";
+import type { Matter } from "@/lib/types";
+import { CloseMatterForm } from "./close-matter-form";
+import { ParticipantsPanel } from "./participants-panel";
+
+export const metadata: Metadata = { title: "Matter · Alison Burgess" };
+
+// Date-only values ("2026-10-29") are midnight UTC; format them in UTC or they show a day early in Boston.
+const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+
+export default function MatterPage({ params }: PageProps<"/matters/[id]">) {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full max-w-4xl" />}>
+      <MatterDetail params={params} />
+    </Suspense>
+  );
+}
+
+async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["params"] }) {
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
+
+  const { status, data } = await backendGet<{ data: Matter }>(`/api/matters/${id}`);
+  if (status === 404 || !data) notFound();
+
+  const matter = data.data;
+  const isOpen = matter.status === "open";
+
+  const details: [string, React.ReactNode][] = [
+    ["Practice area", matter.practice_area_label],
+    ["Who pays", matter.payer_type_label],
+    ["Responsible", matter.responsible_user?.name ?? "Not assigned"],
+    ["Opened", dateFormat.format(new Date(matter.opened_on))],
+    ["Docket number", matter.docket_number ?? "—"],
+    [
+      "Conflict check",
+      matter.conflict_check ? (
+        <Link href={`/conflicts/${matter.conflict_check.id}`} className="underline underline-offset-4">
+          {matter.conflict_check.decision === "waived" ? "Waived with consent" : "Cleared"}
+        </Link>
+      ) : (
+        <span className="text-amber-700 dark:text-amber-400">None linked</span>
+      ),
+    ],
+  ];
+
+  return (
+    <div className="max-w-4xl space-y-6">
+      <div className="space-y-1">
+        <Link href="/matters" className="text-sm text-muted-foreground hover:underline">
+          ← Matters
+        </Link>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-sm text-muted-foreground">{matter.reference}</p>
+            <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+              {matter.title}
+              <Badge variant={isOpen ? "default" : "secondary"}>{isOpen ? "Open" : "Closed"}</Badge>
+            </h1>
+          </div>
+          <Link href={`/matters/${matter.id}/edit`} className={buttonVariants({ variant: "outline", className: "h-9" })}>
+            <Pencil /> Edit
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">People involved</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ParticipantsPanel matterId={matter.id} participants={matter.participants ?? []} editable={isOpen} />
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="space-y-3 text-sm">
+                {details.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {matter.description && <p className="mt-4 whitespace-pre-wrap border-t pt-4 text-sm">{matter.description}</p>}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{isOpen ? "Finish" : "Closed"}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm">
+              {isOpen ? (
+                <CloseMatterForm matterId={matter.id} />
+              ) : (
+                <p>
+                  {matter.closing_reason} · {matter.closed_on && dateFormat.format(new Date(matter.closed_on))}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

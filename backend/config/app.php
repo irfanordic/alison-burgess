@@ -60,6 +60,12 @@ return [
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
     /*
+    | The calendar day for legal dates ("opened on", deadlines) is computed in
+    | this zone. Timestamps are still stored in UTC (see 'timezone').
+    */
+    'business_timezone' => env('BUSINESS_TIMEZONE', 'America/New_York'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

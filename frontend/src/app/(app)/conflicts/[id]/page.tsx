@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { groupRolesByMatter } from "@/lib/matters";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
 import type { ConflictCheck, ConflictHit } from "@/lib/types";
 import { DecisionBadge } from "../decision-badge";
@@ -83,6 +84,16 @@ async function CheckDetail({ params }: { params: PageProps<"/conflicts/[id]">["p
                         Matched on {hit.matched_on}
                         {hit.matched_on !== "name" && <>: &ldquo;{hit.matched_value}&rdquo;</>}
                       </p>
+                      {hit.matters && hit.matters.length > 0 && (
+                        <ul className="mt-1 space-y-0.5 text-xs">
+                          {groupRolesByMatter(hit.matters, (matter) => matter.role).map((matter) => (
+                            <li key={matter.reference}>
+                              <strong>{matter.roles.join(", ")}</strong> in <span className="font-mono">{matter.reference}</span> {matter.title}
+                              {matter.status === "closed" && <span className="text-muted-foreground"> (closed)</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                     <Badge className={`capitalize ${strengthStyle[hit.strength]}`}>{hit.strength}</Badge>
                   </li>
