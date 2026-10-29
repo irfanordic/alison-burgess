@@ -1,14 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form";
 import { send } from "@/lib/client-api";
+import { safeNextPath } from "@/lib/safe-redirect";
 
 type Step = "password" | "two-factor";
 
 export function LoginForm() {
   const router = useRouter();
+  const next = safeNextPath(useSearchParams().get("next"));
   const [step, setStep] = useState<Step>("password");
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [pending, setPending] = useState(false);
@@ -29,6 +31,13 @@ export function LoginForm() {
 
     setPending(false);
 
+    if (!result.ok && result.status === 409) {
+      // Already logged in (e.g. an old tab): just continue to where they were going.
+      router.replace(next);
+      router.refresh();
+      return;
+    }
+
     if (!result.ok) {
       setErrors(result.errors);
       if (!Object.keys(result.errors).length) setMessage(result.message);
@@ -40,7 +49,7 @@ export function LoginForm() {
       return;
     }
 
-    router.replace("/dashboard");
+    router.replace(next);
     router.refresh();
   }
 

@@ -57,4 +57,14 @@ class LoginTest extends TestCase
             ->assertTooManyRequests();
         $this->assertGuest();
     }
+
+    public function test_logging_in_again_while_logged_in_returns_json_not_a_redirect(): void
+    {
+        $user = $this->member(Role::Lawyer);
+
+        $this->actingAs($user)
+            ->postJson('/auth/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertConflict()
+            ->assertJsonPath('message', 'You are already logged in.');
+    }
 }
