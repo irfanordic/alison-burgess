@@ -31,6 +31,13 @@ export function LoginForm() {
 
     setPending(false);
 
+    if (!result.ok && result.status === 409) {
+      // Already logged in (e.g. an old tab): just continue to where they were going.
+      router.replace(next);
+      router.refresh();
+      return;
+    }
+
     if (!result.ok) {
       setErrors(result.errors);
       if (!Object.keys(result.errors).length) setMessage(result.message);

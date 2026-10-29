@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\Contact;
 use App\Models\Firm;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -39,6 +40,22 @@ class DatabaseSeeder extends Seeder
             ]);
 
             $firm->memberships()->create(['user_id' => $user->id, 'role' => $role]);
+        }
+
+        // Fictional contacts from the "Rivera family" example in the PRD lessons.
+        $contacts = [
+            ['type' => 'person', 'first_name' => 'Elena', 'last_name' => 'Rivera', 'aliases' => ['Elena Morales'], 'date_of_birth' => '1945-03-02', 'city' => 'Quincy', 'state' => 'MA'],
+            ['type' => 'person', 'first_name' => 'Maria', 'last_name' => 'Rivera', 'email' => 'maria.rivera@example.test', 'phone' => '617-555-0142', 'city' => 'Quincy', 'state' => 'MA'],
+            ['type' => 'person', 'first_name' => 'Daniel', 'last_name' => 'Rivera', 'email' => 'daniel.rivera@example.test', 'city' => 'Worcester', 'state' => 'MA'],
+            ['type' => 'person', 'first_name' => 'Priya', 'last_name' => 'Patel', 'email' => 'dr.patel@example.test', 'notes' => 'Geriatric psychiatrist; signs medical certificates (MPC 400).'],
+            ['type' => 'organization', 'organization_name' => 'Norfolk Probate and Family Court', 'city' => 'Canton', 'state' => 'MA'],
+            ['type' => 'organization', 'organization_name' => 'Harborview Behavioral Hospital', 'city' => 'Boston', 'state' => 'MA'],
+        ];
+
+        foreach ($contacts as $attributes) {
+            $contact = new Contact($attributes);
+            $contact->firm_id = $firm->id;
+            $contact->save();
         }
     }
 }

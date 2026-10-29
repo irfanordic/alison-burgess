@@ -34,16 +34,25 @@ export async function send<T = unknown>(
 ): Promise<ApiResult<T>> {
   await ensureCsrfCookie();
 
-  const res = await fetch(`/backend${path}`, {
-    method,
-    credentials: "same-origin",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "X-XSRF-TOKEN": readCookie("XSRF-TOKEN") ?? "",
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/backend${path}`, {
+      method,
+      credentials: "same-origin",
+      // Never silently follow a redirect: an API answer should be JSON, and a redirect
+      // to another origin would be blocked by CORS anyway. Treat it as an error instead.
+      redirect: "error",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-XSRF-TOKEN": readCookie("XSRF-TOKEN") ?? "",
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    // Network down, server stopped, or an unexpected redirect.
+    return { ok: false, status: 0, message: "Couldn't reach the server. Check your connection and try again.", errors: {} };
+  }
 
   const data = res.status === 204 ? null : await res.json().catch(() => null);
 

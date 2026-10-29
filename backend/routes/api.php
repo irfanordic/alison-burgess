@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MemberController;
@@ -28,6 +29,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
     Route::get('/members', [MemberController::class, 'index']);
     Route::post('/invitations', [InvitationController::class, 'store']);
+    Route::apiResource('contacts', ContactController::class);
 });
 
 // Public: the person invited isn't a member yet; the token in the link is the credential.

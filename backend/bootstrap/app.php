@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\RedirectIfAuthenticated;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Lets the Next.js frontend use cookie sessions (Sanctum SPA auth) on /api routes.
         $middleware->statefulApi();
+
+        // JSON callers get 409 instead of a redirect when already logged in.
+        $middleware->alias(['guest' => RedirectIfAuthenticated::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
