@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import type { HealthResponse, Me } from "./types";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -38,8 +39,11 @@ export async function getOptionalUser(): Promise<Me | null> {
   return status === 200 ? data : null;
 }
 
-/** The logged-in user, or a redirect to /login. */
-export async function getCurrentUser(): Promise<Me> {
+/**
+ * The logged-in user, or a redirect to /login.
+ * cache() = runs once per request even if the layout, sidebar and page all call it.
+ */
+export const getCurrentUser = cache(async (): Promise<Me> => {
   const res = await backendFetch("/api/me");
 
   if (res.status === 401) {
@@ -49,7 +53,7 @@ export async function getCurrentUser(): Promise<Me> {
     throw new Error(`GET /api/me failed with ${res.status}`);
   }
   return (await res.json()) as Me;
-}
+});
 
 export async function getHealth(): Promise<HealthResponse | null> {
   try {

@@ -1,0 +1,47 @@
+import {
+  CalendarDays,
+  Clock,
+  FolderKanban,
+  LayoutDashboard,
+  Receipt,
+  ScrollText,
+  ShieldCheck,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+import type { Ability } from "./types";
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Hidden unless the user's role has this ability. The backend still enforces it. */
+  ability?: Ability;
+  /** Shown greyed out with a "Soon" tag — planned in the PRD milestones. */
+  soon?: boolean;
+};
+
+export type NavSection = { title?: string; items: NavItem[] };
+
+/** One source of truth for the sidebar and the mobile menu. */
+export const NAVIGATION: NavSection[] = [
+  {
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/matters", label: "Matters", icon: FolderKanban, soon: true },
+      { href: "/contacts", label: "Contacts", icon: UsersRound, soon: true },
+      { href: "/calendar", label: "Calendar", icon: CalendarDays, soon: true },
+      { href: "/time", label: "Time", icon: Clock, soon: true },
+      { href: "/billing", label: "Billing", icon: Receipt, ability: "view-billing", soon: true },
+    ],
+  },
+  {
+    title: "Settings",
+    items: [
+      { href: "/settings/members", label: "Team", icon: Users },
+      { href: "/settings/security", label: "Security", icon: ShieldCheck },
+      { href: "/settings/audit-log", label: "Audit log", icon: ScrollText, ability: "view-audit-log" },
+    ],
+  },
+];
