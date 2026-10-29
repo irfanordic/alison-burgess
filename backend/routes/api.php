@@ -8,7 +8,9 @@ use App\Http\Controllers\MatterController;
 use App\Http\Controllers\MatterParticipantController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PublicInvitationController;
+use App\Http\Controllers\StageController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +38,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('conflict-checks', ConflictCheckController::class)->only(['index', 'store', 'show']);
     Route::apiResource('matters', MatterController::class)->except('destroy');
     Route::post('/matters/{matter}/close', [MatterController::class, 'close']);
+    Route::post('/matters/{matter}/stage', [PipelineController::class, 'move']);
+    Route::get('/pipelines/{practiceArea}', [PipelineController::class, 'show']);
+    Route::put('/stages/order', [StageController::class, 'reorder']);
+    Route::apiResource('stages', StageController::class)->except('show');
     Route::post('/matters/{matter}/participants', [MatterParticipantController::class, 'store']);
     Route::delete('/matters/{matter}/participants/{participant}', [MatterParticipantController::class, 'destroy'])->scopeBindings();
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');

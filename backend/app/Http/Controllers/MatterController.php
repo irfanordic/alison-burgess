@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\MoveMatterToStage;
 use App\Enums\ParticipantRole;
 use App\Enums\PracticeArea;
 use App\Http\Requests\MatterRequest;
 use App\Http\Resources\MatterResource;
 use App\Models\Matter;
+use App\Models\Stage;
 use App\Support\Audit;
 use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
@@ -31,7 +33,7 @@ class MatterController extends Controller
 
         $matters = Matter::query()
             // Eager-load what the list shows: 3 queries total instead of 1 + 2 per row (N+1).
-            ->with(['participants' => fn ($query) => $query->where('role', ParticipantRole::Client)->with('contact:id,display_name'), 'responsibleUser:id,name'])
+            ->with(['participants' => fn ($query) => $query->where('role', ParticipantRole::Client)->with('contact:id,display_name'), 'responsibleUser:id,name', 'stage:id,name'])
             ->when($status !== 'all', fn ($query) => $query->where('status', $status))
             ->when($request->filled('practice_area'), fn ($query) => $query->where('practice_area', $request->input('practice_area')))
             ->when($request->filled('q'), fn ($query) => $query->search($request->string('q')->trim()))
@@ -74,9 +76,10 @@ class MatterController extends Controller
         return MatterResource::make($this->loadDetail($matter));
     }
 
-    public function update(MatterRequest $request, Matter $matter): MatterResource
+    public function update(MatterRequest $request, Matter $matter, MoveMatterToStage $move): MatterResource
     {
-        DB::transaction(function () use ($request, $matter) {
+        DB::transaction(function () use ($request, $matter, $move) {
+            $areaBefore = $matter->practice_area;
             $matter->fill($request->matterData());
 
             if (! $matter->isDirty()) {
@@ -91,6 +94,11 @@ class MatterController extends Controller
                 before: Arr::only($original, $changed),
                 after: Arr::only($matter->getAttributes(), $changed),
             );
+
+            // A different practice area has different stages: start at the new area's first one.
+            if ($matter->practice_area !== $areaBefore && ($firstStage = Stage::find($matter->firstStageId()))) {
+                $move->handle($matter, $firstStage, $request->user());
+            }
         });
 
         return MatterResource::make($this->loadDetail($matter->refresh()));
@@ -131,6 +139,8 @@ class MatterController extends Controller
             'participants.contact',
             'responsibleUser:id,name',
             'conflictCheck:id,decision',
+            'stage:id,name',
+            'stageChanges' => fn ($query) => $query->latest('id')->with('changer:id,name'),
         ]);
     }
 }

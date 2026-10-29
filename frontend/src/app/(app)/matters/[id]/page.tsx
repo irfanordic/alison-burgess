@@ -8,9 +8,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { backendGet } from "@/lib/server-api";
-import type { Matter } from "@/lib/types";
+import type { Matter, Stage } from "@/lib/types";
 import { CloseMatterForm } from "./close-matter-form";
 import { ParticipantsPanel } from "./participants-panel";
+import { StagePanel } from "./stage-panel";
 
 export const metadata: Metadata = { title: "Matter · Alison Burgess" };
 
@@ -29,10 +30,14 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
 
-  const { status, data } = await backendGet<{ data: Matter }>(`/api/matters/${id}`);
+  const [{ status, data }, stages] = await Promise.all([
+    backendGet<{ data: Matter }>(`/api/matters/${id}`),
+    backendGet<{ data: Stage[] }>("/api/stages"),
+  ]);
   if (status === 404 || !data) notFound();
 
   const matter = data.data;
+  const areaStages = (stages.data?.data ?? []).filter((stage) => stage.practice_area === matter.practice_area);
   const isOpen = matter.status === "open";
 
   const details: [string, React.ReactNode][] = [
@@ -84,6 +89,21 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
         </Card>
 
         <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Stage</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <StagePanel
+                matterId={matter.id}
+                currentStageId={matter.stage_id}
+                stages={areaStages}
+                history={matter.stage_history ?? []}
+                editable={isOpen}
+              />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Details</CardTitle>

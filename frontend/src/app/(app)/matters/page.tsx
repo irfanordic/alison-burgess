@@ -102,6 +102,7 @@ async function MatterList({ searchParams }: { searchParams: PageProps<"/matters"
                 <TableHead>Matter</TableHead>
                 <TableHead className="hidden sm:table-cell">Client</TableHead>
                 <TableHead className="hidden md:table-cell">Practice area</TableHead>
+                <TableHead className="hidden sm:table-cell">Stage</TableHead>
                 <TableHead className="hidden lg:table-cell">Responsible</TableHead>
                 <TableHead className="hidden md:table-cell">Opened</TableHead>
               </TableRow>
@@ -120,6 +121,7 @@ async function MatterList({ searchParams }: { searchParams: PageProps<"/matters"
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">{matter.clients?.join(", ") || "—"}</TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">{matter.practice_area_label}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{matter.stage?.name ?? "—"}</TableCell>
                   <TableCell className="hidden text-muted-foreground lg:table-cell">{matter.responsible_user?.name ?? "—"}</TableCell>
                   <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">
                     {dateFormat.format(new Date(matter.opened_on))}

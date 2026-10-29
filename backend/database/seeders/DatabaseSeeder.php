@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Actions\MoveMatterToStage;
 use App\Enums\ParticipantRole;
 use App\Enums\PayerType;
 use App\Enums\PracticeArea;
@@ -9,6 +10,7 @@ use App\Enums\Role;
 use App\Models\Contact;
 use App\Models\Firm;
 use App\Models\Matter;
+use App\Models\Stage;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -54,6 +56,10 @@ class DatabaseSeeder extends Seeder
             ['type' => 'person', 'first_name' => 'Priya', 'last_name' => 'Patel', 'email' => 'dr.patel@example.test', 'notes' => 'Geriatric psychiatrist; signs medical certificates (MPC 400).'],
             ['type' => 'organization', 'organization_name' => 'Norfolk Probate and Family Court', 'city' => 'Canton', 'state' => 'MA'],
             ['type' => 'organization', 'organization_name' => 'Harborview Behavioral Hospital', 'city' => 'Boston', 'state' => 'MA'],
+            ['type' => 'person', 'first_name' => 'Grace', 'last_name' => 'Okafor', 'email' => 'grace.okafor@example.test', 'city' => 'Dorchester', 'state' => 'MA'],
+            ['type' => 'person', 'first_name' => 'Thomas', 'last_name' => 'Okafor', 'date_of_birth' => '1938-07-14', 'notes' => 'Deceased.'],
+            ['type' => 'person', 'first_name' => 'Linda', 'last_name' => 'Chen', 'email' => 'linda.chen@example.test', 'city' => 'Newton', 'state' => 'MA'],
+            ['type' => 'person', 'first_name' => 'Ruth', 'last_name' => 'Chen', 'date_of_birth' => '1941-01-30', 'notes' => 'Deceased.'],
         ];
 
         $saved = [];
@@ -74,10 +80,13 @@ class DatabaseSeeder extends Seeder
             'opened_on' => now()->subMonths(5)->format('Y-m-d'),
             'responsible_user_id' => $lawyer->id,
         ], [[$saved['Elena Rivera'], ParticipantRole::Client], [$saved['Maria Rivera'], ParticipantRole::FamilyMember]]);
+        foreach (['Engaged', 'Intake', 'Drafting', 'Client review', 'Signing', 'Funding'] as $stage) {
+            $this->moveTo($plan, $stage);
+        }
         $plan->forceFill(['status' => Matter::STATUS_CLOSED, 'closed_on' => now()->subMonths(4)->format('Y-m-d'), 'closing_reason' => 'Plan signed'])->save();
 
         // Chapter 2: Daniel petitions for guardianship; the firm defends Elena (open).
-        $this->matter($firm->id, [
+        $guardianship = $this->matter($firm->id, [
             'title' => 'Guardianship defense — Elena Rivera',
             'practice_area' => PracticeArea::Guardianship,
             'payer_type' => PayerType::PrivateHourly,
@@ -91,6 +100,37 @@ class DatabaseSeeder extends Seeder
             [$saved['Priya Patel'], ParticipantRole::Clinician],
             [$saved['Norfolk Probate and Family Court'], ParticipantRole::Court],
         ]);
+        $this->moveTo($guardianship, 'Investigation');
+
+        // Two estates in probate, at different stages, so the board has something to drag.
+        $okafor = $this->matter($firm->id, [
+            'title' => 'Estate of Thomas Okafor',
+            'practice_area' => PracticeArea::Probate,
+            'payer_type' => PayerType::PrivateHourly,
+            'opened_on' => now()->subMonths(2)->format('Y-m-d'),
+            'responsible_user_id' => $lawyer->id,
+        ], [[$saved['Grace Okafor'], ParticipantRole::Client], [$saved['Grace Okafor'], ParticipantRole::PersonalRepresentative], [$saved['Thomas Okafor'], ParticipantRole::Decedent]]);
+        $this->moveTo($okafor, 'Appointment');
+        $this->moveTo($okafor, 'Accounting');
+
+        $chen = $this->matter($firm->id, [
+            'title' => 'Estate of Ruth Chen',
+            'practice_area' => PracticeArea::Probate,
+            'payer_type' => PayerType::PrivateHourly,
+            'opened_on' => now()->subWeeks(3)->format('Y-m-d'),
+        ], [[$saved['Linda Chen'], ParticipantRole::Client], [$saved['Ruth Chen'], ParticipantRole::Decedent]]);
+        $this->moveTo($chen, 'Appointment');
+    }
+
+    private function moveTo(Matter $matter, string $stageName): void
+    {
+        $stage = Stage::withoutGlobalScopes()
+            ->where('firm_id', $matter->firm_id)
+            ->forArea($matter->practice_area)
+            ->where('name', $stageName)
+            ->sole();
+
+        app(MoveMatterToStage::class)->handle($matter, $stage, null);
     }
 
     /**

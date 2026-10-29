@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\ParticipantRole;
 use App\Models\Matter;
 use App\Models\MatterParticipant;
+use App\Support\BusinessDate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,7 +28,20 @@ class MatterResource extends JsonResource
             'payer_type' => $this->payer_type->value,
             'payer_type_label' => $this->payer_type->label(),
             'status' => $this->status,
-            'stage' => $this->stage,
+            'stage_id' => $this->stage_id,
+            'stage' => $this->whenLoaded('stage', fn () => $this->stage ? ['id' => $this->stage->id, 'name' => $this->stage->name] : null),
+            // Newest history row first: when it entered its current stage, and the full trail on the detail page.
+            'stage_entered_at' => $this->whenLoaded('stageChanges', fn () => $this->stageChanges->first()?->created_at->toIso8601String()),
+            // Calendar days in the firm's time zone (entered yesterday evening = 1 day, not 0.2).
+            'days_in_stage' => $this->whenLoaded('stageChanges', fn () => ($entered = $this->stageChanges->first()?->created_at)
+                ? (int) $entered->setTimezone(BusinessDate::timezone())->startOfDay()->diffInDays(BusinessDate::now()->startOfDay())
+                : null),
+            'stage_history' => $this->whenLoaded('stageChanges', fn () => $this->stageChanges->map(fn ($change) => [
+                'from' => $change->from_name,
+                'to' => $change->to_name,
+                'by' => $change->relationLoaded('changer') ? $change->changer?->name : null,
+                'at' => $change->created_at->toIso8601String(),
+            ])->values()),
             'docket_number' => $this->docket_number,
             'description' => $this->description,
             'opened_on' => $this->opened_on->format('Y-m-d'),
