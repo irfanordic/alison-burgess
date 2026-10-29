@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/server-api";
 import { LogoutButton } from "./logout-button";
@@ -34,6 +35,13 @@ async function Dashboard() {
         <Stat label="Signed in as" value={me.user.email} />
         <Stat label="Two-factor login" value={me.user.two_factor_enabled ? "On" : "Off — set up soon"} />
       </dl>
+
+      <p className="text-sm">
+        <Link href="/settings/security" className="underline underline-offset-4">
+          Security settings
+        </Link>{" "}
+        — turn on two-factor login.
+      </p>
 
       <section className="space-y-2">
         <h2 className="text-sm font-medium text-zinc-500">What your role allows</h2>

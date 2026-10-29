@@ -101,4 +101,21 @@ class TwoFactorTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertNotContains($recoveryCode, $user->fresh()->recoveryCodes());
     }
+
+    public function test_turning_two_factor_off_requires_password_confirmation_and_is_audited(): void
+    {
+        $user = $this->member(Role::Owner);
+        $this->enableTwoFactor($user);
+        $this->flushSession();
+
+        $this->actingAs($user)->deleteJson('/auth/user/two-factor-authentication')->assertStatus(423);
+        $this->assertTrue($user->fresh()->hasTwoFactorEnabled());
+
+        $this->withSession(['auth.password_confirmed_at' => time()])
+            ->deleteJson('/auth/user/two-factor-authentication')
+            ->assertOk();
+
+        $this->assertFalse($user->fresh()->hasTwoFactorEnabled());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.two_factor_disabled', 'user_id' => $user->id]);
+    }
 }

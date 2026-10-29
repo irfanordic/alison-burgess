@@ -7,6 +7,11 @@
  * them — so it can't produce this header.
  */
 
+/** Read-only request (no CSRF token needed, but harmless to send). */
+export function get<T = unknown>(path: string): Promise<ApiResult<T>> {
+  return send<T>("GET", path);
+}
+
 export type ApiResult<T = unknown> =
   | { ok: true; status: number; data: T }
   | { ok: false; status: number; message: string; errors: Record<string, string[]> };
@@ -23,7 +28,7 @@ async function ensureCsrfCookie(): Promise<void> {
 }
 
 export async function send<T = unknown>(
-  method: "POST" | "PUT" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   body?: Record<string, unknown>,
 ): Promise<ApiResult<T>> {
@@ -47,6 +52,7 @@ export async function send<T = unknown>(
   }
 
   const fallback: Record<number, string> = {
+    403: "You don't have permission to do that.",
     419: "Your session expired. Please refresh the page and try again.",
     429: "Too many attempts. Please wait a minute and try again.",
   };
