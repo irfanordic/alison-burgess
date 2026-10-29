@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MeController;
@@ -30,6 +31,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/members', [MemberController::class, 'index']);
     Route::post('/invitations', [InvitationController::class, 'store']);
     Route::apiResource('contacts', ContactController::class);
+    Route::apiResource('conflict-checks', ConflictCheckController::class)->only(['index', 'store', 'show']);
+    Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
 });
 
 // Public: the person invited isn't a member yet; the token in the link is the credential.

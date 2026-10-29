@@ -16,6 +16,7 @@ enum Role: string
     public const ABILITIES = [
         'view-billing',
         'confirm-deadlines',
+        'decide-conflicts',
         'manage-members',
         'view-audit-log',
         'export-firm-data',
@@ -26,7 +27,7 @@ enum Role: string
     {
         return match ($this) {
             self::Owner => self::ABILITIES,
-            self::Lawyer => ['view-billing', 'confirm-deadlines'],
+            self::Lawyer => ['view-billing', 'confirm-deadlines', 'decide-conflicts'],
             self::Paralegal => [],
         };
     }

@@ -3,6 +3,7 @@ export type Role = "owner" | "lawyer" | "paralegal";
 export type Ability =
   | "view-billing"
   | "confirm-deadlines"
+  | "decide-conflicts"
   | "manage-members"
   | "view-audit-log"
   | "export-firm-data";
@@ -74,4 +75,34 @@ export type Paginated<T> = {
   data: T[];
   meta: { current_page: number; last_page: number; total: number; per_page: number };
   links: { prev: string | null; next: string | null };
+};
+
+export type ConflictDecision = "clear" | "conflict" | "waived";
+
+export type ConflictHit = {
+  contact_id: number;
+  display_name: string;
+  type: ContactType;
+  archived: boolean;
+  matched_on: "name" | "alias" | "email";
+  matched_value: string;
+  score: number;
+  strength: "exact" | "strong" | "possible";
+};
+
+export type ConflictParty = { name: string; email: string | null };
+
+/** Shape of a conflict check from /api/conflict-checks */
+export type ConflictCheck = {
+  id: number;
+  subject: string | null;
+  parties: ConflictParty[];
+  results?: { party: ConflictParty; hits: ConflictHit[] }[];
+  hit_count: number;
+  created_by?: string;
+  created_at: string;
+  decision: ConflictDecision | null;
+  decision_note: string | null;
+  decided_by?: string | null;
+  decided_at: string | null;
 };
