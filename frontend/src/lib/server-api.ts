@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import type { HealthResponse, Me } from "./types";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -25,8 +26,24 @@ async function backendFetch(path: string, init: RequestInit = {}): Promise<Respo
   });
 }
 
-/** The logged-in user, or a redirect to /login. */
-export async function getCurrentUser(): Promise<Me> {
+/** GET a backend path as the current visitor. Doesn't throw on 4xx — callers decide. */
+export async function backendGet<T>(path: string): Promise<{ status: number; data: T | null }> {
+  const res = await backendFetch(path);
+  const data = res.headers.get("content-type")?.includes("json") ? ((await res.json()) as T) : null;
+  return { status: res.status, data };
+}
+
+/** The logged-in user, or null for visitors (no redirect). */
+export async function getOptionalUser(): Promise<Me | null> {
+  const { status, data } = await backendGet<Me>("/api/me");
+  return status === 200 ? data : null;
+}
+
+/**
+ * The logged-in user, or a redirect to /login.
+ * cache() = runs once per request even if the layout, sidebar and page all call it.
+ */
+export const getCurrentUser = cache(async (): Promise<Me> => {
   const res = await backendFetch("/api/me");
 
   if (res.status === 401) {
@@ -36,7 +53,7 @@ export async function getCurrentUser(): Promise<Me> {
     throw new Error(`GET /api/me failed with ${res.status}`);
   }
   return (await res.json()) as Me;
-}
+});
 
 export async function getHealth(): Promise<HealthResponse | null> {
   try {
