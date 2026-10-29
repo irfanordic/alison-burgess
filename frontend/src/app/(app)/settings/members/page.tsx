@@ -12,7 +12,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "nume
 
 export default function MembersPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-10">
+    <div className="max-w-3xl space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
         <p className="text-sm text-muted-foreground">Who can work in your firm, and what they can do.</p>
@@ -20,7 +20,7 @@ export default function MembersPage() {
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
         <TeamSettings />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
