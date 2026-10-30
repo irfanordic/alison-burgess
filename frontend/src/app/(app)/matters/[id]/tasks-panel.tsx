@@ -124,7 +124,7 @@ function AddTaskForm({ matterId, members, onAdded }: { matterId: number; members
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 border-t pt-4">
+    <form method="post" onSubmit={submit} className="space-y-3 border-t pt-4">
       <FormError message={message} />
       <Field label="New task" name="title" placeholder="e.g. Request the medical certificate" required error={errors.title} />
       <div className="grid gap-3 sm:grid-cols-2">
