@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeadlineController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MatterController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PublicInvitationController;
 use App\Http\Controllers\StageController;
+use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +34,7 @@ Route::get('/health', function () {
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', MeController::class);
+    Route::get('/dashboard', DashboardController::class);
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
     Route::get('/members', [MemberController::class, 'index']);
     Route::post('/invitations', [InvitationController::class, 'store']);
@@ -48,6 +51,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/matters/{matter}/deadlines', [DeadlineController::class, 'index']);
     Route::put('/matters/{matter}/key-dates/{trigger}', [DeadlineController::class, 'setKeyDate']);
     Route::post('/deadlines/{deadline}/confirm', [DeadlineController::class, 'confirm']);
+    Route::get('/matters/{matter}/tasks', [TaskController::class, 'index']);
+    Route::post('/matters/{matter}/tasks', [TaskController::class, 'store']);
+    Route::put('/tasks/{task}', [TaskController::class, 'update']);
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
 });
 

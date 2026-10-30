@@ -14,6 +14,7 @@ use App\Models\Firm;
 use App\Models\Matter;
 use App\Models\MatterKeyDate;
 use App\Models\Stage;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\BusinessDate;
 use Illuminate\Database\Seeder;
@@ -142,6 +143,25 @@ class DatabaseSeeder extends Seeder
             [$saved['Harborview Behavioral Hospital'], ParticipantRole::Petitioner],
         ]);
         $this->keyDate($commitment, TriggerDate::PetitionFiled, BusinessDate::now()->subDays(2)->toDateString());
+
+        // Tasks spread across the dashboard: overdue, today, this week, done.
+        $paralegal = User::where('email', 'paralegal@demo.test')->first();
+        $this->task($guardianship, 'Request medical certificate from Dr. Patel', BusinessDate::now()->addDay()->toDateString(), $paralegal);
+        $this->task($guardianship, 'Review guardianship petition with Elena', BusinessDate::today(), $lawyer);
+        $this->task($commitment, 'Meet Jordan at Harborview', BusinessDate::today(), $lawyer);
+        $this->task($okafor, 'Send inventory draft to Grace', BusinessDate::now()->subDays(2)->toDateString(), $lawyer);
+        $this->task($chen, 'Order death certificate copies', BusinessDate::now()->addDays(5)->toDateString(), $paralegal);
+        $this->task($chen, 'Open estate bank account', null, null)->forceFill(['completed_at' => now(), 'completed_by' => $lawyer->id])->save();
+    }
+
+    private function task(Matter $matter, string $title, ?string $dueOn, ?User $assignee): Task
+    {
+        $task = new Task(['title' => $title, 'due_on' => $dueOn, 'assigned_to' => $assignee?->id]);
+        $task->matter_id = $matter->id;
+        $task->firm_id = $matter->firm_id;
+        $task->save();
+
+        return $task;
     }
 
     private function keyDate(Matter $matter, TriggerDate $trigger, string $date): void

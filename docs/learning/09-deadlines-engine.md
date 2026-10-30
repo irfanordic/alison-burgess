@@ -6,6 +6,28 @@ M3 is big, so it's split into four parts:
 3. Reminders (email + in-app, run by the scheduler).
 4. Calendar view.
 
+## The law behind it, in plain English
+
+*(Simplified for understanding. It's not legal advice, and every rule still has to be checked by a Massachusetts lawyer.)*
+
+**What's a legal deadline?** Laws and court rules say *"you must do X within N days of Y."* Miss one and the consequences can be serious: a client loses a right, a case is thrown out, or the lawyer gets a malpractice claim (sued for doing the job badly). Calendar mistakes are one of the most common reasons lawyers get sued. That's why this feature matters more than almost anything else in the app.
+
+**How to read a citation.** "G.L. c.123 §7(c)" means *Massachusetts General Laws, chapter 123, section 7, part (c)*. Chapter 123 is the mental-health law. "Mass. R. Civ. P. 6(a)" is *Rule 6(a) of the Massachusetts Rules of Civil Procedure*, the rule that says how to count days.
+
+**The practice areas, using our fictional clients:**
+
+- **Mental health (civil commitment).** A hospital can ask a court to keep someone in the hospital against their will because of mental illness. The hospital's written request is a **petition**; the day it's handed in is the day it's **filed**. The person held (our client, Jordan Avery) has a right to a quick hearing in front of a judge. By law, that hearing must begin within **5 business days** of the filing, unless the person's own lawyer asks for more time. Someone's freedom depends on it, so these deadlines get pinned to the top of the dashboard.
+  - *Recommitment* is when the hospital asks to extend the time someone is held. It has its own timeline.
+- **Guardianship.** When an adult can't make their own decisions (for example, advanced dementia), a court can appoint a **guardian** to decide for them. Our firm *defends* the person (Elena Rivera) against a guardianship she may not need. If a guardian is appointed, the court's order is the **decree**. The guardian then has to file a **care plan** (form MPC 821) within 60 days. That's the *guardian's* job, not ours, which is why the deadline is marked "Other party's deadline". We still track it so we notice if it's missed.
+- **Probate.** When someone dies, probate is the court process for paying their debts and passing on what they owned. The person in charge is the **personal representative** (often called the executor), like Grace Okafor for her late father. Along the way:
+  - **Notice to heirs:** in *informal* probate (the simpler, paperwork-only route), family members who would inherit must be told at least **7 days before** the filing. That's why some rules count *backwards*.
+  - **Publication:** a notice must be published (for example in a newspaper) within a set time after the personal representative is appointed.
+  - **Objections:** the court sets a **return date**, a deadline for anyone who objects (say, to a will). If someone objects, they must follow up with a sworn written statement of their reasons (an affidavit) within a set time.
+
+**Business days vs calendar days.** "5 business days" skips weekends and court holidays. "30 days" (calendar days) counts every day, but if the last one falls when the court is closed, you get until the next day it's open. The day of the event itself never counts: file on Monday, and Tuesday is day 1.
+
+**Why "unconfirmed"?** Software can be wrong, and the lawyer is the one responsible to the court and the client. So the app *proposes* a date and the lawyer *confirms* it. That's the professional's sign-off.
+
 ## What we built
 - **Court holidays** for Massachusetts, 2025–2030, written out as data (`holidays` table).
 - **`DeadlineCalculator`**: counts business or calendar days the way courts do.
@@ -109,6 +131,21 @@ cd backend && php artisan test --compact --filter=done
 2. **Model** (`Deadline.php`): add `STATUS_DONE = 'done'`, cast `completed_at`, and make `status()` return *done* **first** in the `match`. Why first? Add a `completer()` relation like `confirmer()`.
 3. **Resource**: add `completed_at` and `completed_by` (look at how `confirmed_by` uses `whenLoaded`).
 4. **Route + controller**: `POST /deadlines/{deadline}/complete` → `DeadlineController@complete`. Copy the shape of `confirm()`: a 409 when `due_on` is null, then a transaction that saves and calls `Audit::record('deadline.completed', …)`. No `Gate` needed. Why not?
+
+### Step 2b — Done deadlines leave the dashboard (added in part 2)
+The dashboard (lesson 10) can't hide done deadlines yet, because "done" doesn't exist until you build it. Add this test to `backend/tests/Feature/DashboardTest.php`:
+
+```php
+public function test_done_deadlines_leave_the_dashboard(): void
+{
+    $probate = $this->matter(PracticeArea::Probate);
+    $this->keyDate($probate, TriggerDate::ReturnDate, '2026-10-09'); // due Mon Nov 9: "upcoming"
+    $probate->deadlines()->sole()->forceFill(['completed_at' => now()])->save();
+
+    $this->getJson('/api/dashboard')->assertJsonPath('upcoming', []);
+}
+```
+Then make it pass with **one line** in `DashboardController`: the deadlines query needs the same filter the tasks query already has. Does that also take done deadlines off the pinned list? Should it?
 
 ### Step 3 — The button (frontend)
 In `deadlines-panel.tsx`, add `"done"` to `DeadlineStatus` in `lib/types.ts` and to `statusBadge`. Show a **Mark done** button on deadlines that have a date and aren't done (use `editable`, not `canConfirm`). On success, call `onChange(result.data.data)`, the same as `ConfirmControls`.
