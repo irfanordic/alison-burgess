@@ -7,9 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { backendGet } from "@/lib/server-api";
-import type { Matter, Stage } from "@/lib/types";
+import { backendGet, getCurrentUser } from "@/lib/server-api";
+import type { Matter, MatterDeadlines, Stage } from "@/lib/types";
 import { CloseMatterForm } from "./close-matter-form";
+import { DeadlinesPanel } from "./deadlines-panel";
 import { ParticipantsPanel } from "./participants-panel";
 import { StagePanel } from "./stage-panel";
 
@@ -30,9 +31,11 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
 
-  const [{ status, data }, stages] = await Promise.all([
+  const [{ status, data }, stages, deadlines, me] = await Promise.all([
     backendGet<{ data: Matter }>(`/api/matters/${id}`),
     backendGet<{ data: Stage[] }>("/api/stages"),
+    backendGet<MatterDeadlines>(`/api/matters/${id}/deadlines`),
+    getCurrentUser(),
   ]);
   if (status === 404 || !data) notFound();
 
@@ -79,14 +82,32 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">People involved</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ParticipantsPanel matterId={matter.id} participants={matter.participants ?? []} editable={isOpen} />
-          </CardContent>
-        </Card>
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Deadlines</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DeadlinesPanel
+                // Remount with fresh data when the server data changes (e.g. after a stage move refreshes the page).
+                key={JSON.stringify(deadlines.data)}
+                matterId={matter.id}
+                initial={deadlines.data ?? { key_dates: [], deadlines: [] }}
+                editable={isOpen}
+                canConfirm={me.abilities.includes("confirm-deadlines")}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">People involved</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ParticipantsPanel matterId={matter.id} participants={matter.participants ?? []} editable={isOpen} />
+            </CardContent>
+          </Card>
+        </div>
 
         <div className="space-y-6">
           <Card>

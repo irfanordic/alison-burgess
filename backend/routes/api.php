@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\DeadlineController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MatterController;
 use App\Http\Controllers\MatterParticipantController;
@@ -44,6 +45,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('stages', StageController::class)->except('show');
     Route::post('/matters/{matter}/participants', [MatterParticipantController::class, 'store']);
     Route::delete('/matters/{matter}/participants/{participant}', [MatterParticipantController::class, 'destroy'])->scopeBindings();
+    Route::get('/matters/{matter}/deadlines', [DeadlineController::class, 'index']);
+    Route::put('/matters/{matter}/key-dates/{trigger}', [DeadlineController::class, 'setKeyDate']);
+    Route::post('/deadlines/{deadline}/confirm', [DeadlineController::class, 'confirm']);
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
 });
 

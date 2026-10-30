@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\DefaultDeadlineRules;
 use App\Support\DefaultStages;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +17,7 @@ class Firm extends Model
 
     protected static function booted(): void
     {
-        // Every firm starts with a sensible pipeline for each practice area.
+        // Every firm starts with a sensible pipeline for each practice area…
         static::created(function (Firm $firm): void {
             foreach (DefaultStages::all() as $area => $names) {
                 foreach ($names as $index => $name) {
@@ -24,6 +25,20 @@ class Firm extends Model
                     $stage->firm_id = $firm->id;
                     $stage->save();
                 }
+            }
+
+            // …and the Massachusetts starter deadline rules (unverified until a lawyer checks them).
+            foreach (DefaultDeadlineRules::all() as $rule) {
+                $stageName = $rule['stage'];
+                unset($rule['stage']);
+                $model = new DeadlineRule($rule + ['jurisdiction' => 'MA']);
+                $model->firm_id = $firm->id;
+                $model->stage_id = $stageName === null ? null : $firm->stages()
+                    ->withoutGlobalScopes()
+                    ->where('practice_area', $rule['practice_area'])
+                    ->where('name', $stageName)
+                    ->value('id');
+                $model->save();
             }
         });
     }
@@ -38,6 +53,12 @@ class Firm extends Model
     public function stages(): HasMany
     {
         return $this->hasMany(Stage::class);
+    }
+
+    /** @return HasMany<DeadlineRule, $this> */
+    public function deadlineRules(): HasMany
+    {
+        return $this->hasMany(DeadlineRule::class);
     }
 
     /** @return BelongsToMany<User, $this> */
