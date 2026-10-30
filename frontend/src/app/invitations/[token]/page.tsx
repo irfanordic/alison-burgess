@@ -4,12 +4,13 @@ import { AuthCard } from "@/components/form";
 import { backendGet, getOptionalUser } from "@/lib/server-api";
 import type { InvitationPreview } from "@/lib/types";
 import { AcceptInvitation, type AcceptMode } from "./accept-invitation";
+import { PandaLoader } from "@/components/loading/panda-loader";
 
 export const metadata: Metadata = { title: "Invitation · Alison Burgess" };
 
 export default function InvitationPage({ params }: PageProps<"/invitations/[token]">) {
   return (
-    <Suspense fallback={<AuthCard title="Loading invitation…">{null}</AuthCard>}>
+    <Suspense fallback={<PandaLoader label="Checking your invitation…" className="flex-1 justify-center" />}>
       <Invitation params={params} />
     </Suspense>
   );

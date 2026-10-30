@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FormSkeleton } from "@/components/loading/skeletons";
 import { matterFormOptions } from "../form-options";
 import { MatterForm } from "../matter-form";
 
@@ -16,7 +16,7 @@ export default function NewMatterPage() {
           after opening.
         </p>
       </div>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<FormSkeleton label="Loading the matter form…" fields={6} />}>
         <NewMatter />
       </Suspense>
     </div>

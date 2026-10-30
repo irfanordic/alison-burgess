@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FormSkeleton } from "@/components/loading/skeletons";
 import { backendGet } from "@/lib/server-api";
 import type { Matter } from "@/lib/types";
 import { matterFormOptions } from "../../form-options";
@@ -13,7 +13,7 @@ export default function EditMatterPage({ params }: PageProps<"/matters/[id]/edit
   return (
     <div className="max-w-2xl space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Edit matter</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<FormSkeleton label="Loading the matter…" fields={6} />}>
         <EditMatter params={params} />
       </Suspense>
     </div>

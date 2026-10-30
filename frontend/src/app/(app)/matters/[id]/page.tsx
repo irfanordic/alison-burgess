@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DetailSkeleton } from "@/components/loading/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
 import type { Matter, MatterDeadlines, Stage } from "@/lib/types";
 import { CloseMatterForm } from "./close-matter-form";
@@ -21,7 +21,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZ
 
 export default function MatterPage({ params }: PageProps<"/matters/[id]">) {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full max-w-4xl" />}>
+    <Suspense fallback={<DetailSkeleton label="Loading the matter…" aside className="max-w-4xl" />}>
       <MatterDetail params={params} />
     </Suspense>
   );

@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import { PARTICIPANT_ROLES, selectClass } from "@/lib/matters";
 import type { Contact, Participant } from "@/lib/types";
+import { Spinner } from "@/components/loading/spinner";
 
 type Props = { matterId: number; participants: Participant[]; editable: boolean };
 
@@ -106,6 +107,7 @@ export function ParticipantsPanel({ matterId, participants, editable }: Props) {
             </div>
           </div>
           <Button type="submit" disabled={pending || !contact} className="h-9">
+            {pending && <Spinner />}
             {pending ? "Adding…" : "Add to matter"}
           </Button>
         </form>

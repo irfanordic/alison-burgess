@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/loading/skeletons";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { backendGet } from "@/lib/server-api";
 import type { Contact, Paginated } from "@/lib/types";
@@ -26,7 +26,7 @@ export default function ContactsPage({ searchParams }: PageProps<"/contacts">) {
           <Plus /> New contact
         </Link>
       </div>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <Suspense fallback={<TableSkeleton label="Loading contacts…" toolbar columns={[{ label: "Name" }, { label: "Email", className: "hidden sm:table-cell" }, { label: "Phone", className: "hidden md:table-cell" }, { label: "City", className: "hidden md:table-cell" }]} />}>
         <ContactList searchParams={searchParams} />
       </Suspense>
     </div>

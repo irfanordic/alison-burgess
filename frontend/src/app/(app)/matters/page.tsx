@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/loading/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PRACTICE_AREAS, selectClass } from "@/lib/matters";
 import { backendGet } from "@/lib/server-api";
@@ -34,7 +34,7 @@ export default function MattersPage({ searchParams }: PageProps<"/matters">) {
           <Plus /> Open a matter
         </Link>
       </div>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      <Suspense fallback={<TableSkeleton label="Loading matters…" toolbar columns={[{ label: "Matter" }, { label: "Client", className: "hidden sm:table-cell" }, { label: "Practice area", className: "hidden md:table-cell" }, { label: "Stage", className: "hidden sm:table-cell" }, { label: "Responsible", className: "hidden lg:table-cell" }, { label: "Opened", className: "hidden md:table-cell" }]} />}>
         <MatterList searchParams={searchParams} />
       </Suspense>
     </div>

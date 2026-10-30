@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CardsSkeleton } from "@/components/loading/skeletons";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { PRACTICE_AREAS } from "@/lib/matters";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
 import type { Stage } from "@/lib/types";
@@ -18,7 +18,7 @@ export default function PipelineSettingsPage() {
           The stages a matter moves through, for each practice area. Rename them to match how you already work.
         </p>
       </div>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<CardsSkeleton label="Loading pipelines…" cards={4} lines={4} />}>
         <Editors />
       </Suspense>
     </div>

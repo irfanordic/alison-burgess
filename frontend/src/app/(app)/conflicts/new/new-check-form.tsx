@@ -7,6 +7,7 @@ import { Field, FormError } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { send } from "@/lib/client-api";
 import type { ConflictCheck } from "@/lib/types";
+import { Spinner } from "@/components/loading/spinner";
 
 type Row = { key: number; name: string; email: string };
 
@@ -121,6 +122,7 @@ export function NewCheckForm() {
       </fieldset>
 
       <Button type="submit" disabled={pending} className="h-9">
+        {pending && <Spinner />}
         {pending ? "Searching…" : "Run conflict check"}
       </Button>
     </form>
