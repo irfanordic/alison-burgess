@@ -47,7 +47,7 @@ export function ContactForm({ contact }: { contact?: Contact }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form method="post" onSubmit={submit} className="space-y-6">
       <FormError message={message} />
 
       <fieldset className="space-y-2">

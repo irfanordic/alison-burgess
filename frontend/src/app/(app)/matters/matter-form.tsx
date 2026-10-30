@@ -69,7 +69,7 @@ export function MatterForm({ matter, teammates, clearedChecks }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form method="post" onSubmit={submit} className="space-y-6">
       <FormError message={message} />
 
       <Field label="Title" name="title" defaultValue={matter?.title ?? ""} placeholder="e.g. Guardianship defense — Elena Rivera" required autoFocus error={errors.title} />

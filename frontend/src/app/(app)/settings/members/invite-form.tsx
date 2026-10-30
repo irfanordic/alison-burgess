@@ -50,7 +50,7 @@ export function InviteForm() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+      <form method="post" onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <Field label="Email" name="email" type="email" autoComplete="off" required error={errors.email} />
         <div className="grid gap-1.5">
           <Label htmlFor="role">Role</Label>

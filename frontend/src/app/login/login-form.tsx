@@ -55,7 +55,7 @@ export function LoginForm() {
 
   if (step === "two-factor") {
     return (
-      <form onSubmit={submit} className="space-y-4" key={useRecoveryCode ? "recovery" : "code"}>
+      <form method="post" onSubmit={submit} className="space-y-4" key={useRecoveryCode ? "recovery" : "code"}>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {useRecoveryCode
             ? "Enter one of your saved recovery codes."
@@ -90,7 +90,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form method="post" onSubmit={submit} className="space-y-4">
       <FormError message={message} />
       <Field label="Email" name="email" type="email" autoComplete="email" required autoFocus error={errors.email} />
       <Field label="Password" name="password" type="password" autoComplete="current-password" required error={errors.password} />

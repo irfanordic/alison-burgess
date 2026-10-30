@@ -41,7 +41,7 @@ export function CloseMatterForm({ matterId }: { matterId: number }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form method="post" onSubmit={submit} className="space-y-3">
       <FormError message={message} />
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
         <Field label="Reason" name="closing_reason" placeholder="e.g. Plan signed, Petition dismissed" required autoFocus error={errors.closing_reason} />

@@ -84,7 +84,7 @@ function KeyDateForm({ matterId, keyDate, editable, onSaved }: { matterId: numbe
   }
 
   return (
-    <form onSubmit={save} className="flex items-end gap-2">
+    <form method="post" onSubmit={save} className="flex items-end gap-2">
       <div className="flex-1">
         <Field
           label={keyDate.label}
@@ -229,7 +229,7 @@ function ConfirmControls({ deadline, onConfirmed }: { deadline: Deadline; onConf
 
   if (adjusting) {
     return (
-      <form onSubmit={submitAdjusted} className="space-y-3 rounded-md border p-3">
+      <form method="post" onSubmit={submitAdjusted} className="space-y-3 rounded-md border p-3">
         <FormError message={message} />
         <div className="grid gap-3 sm:grid-cols-[11rem_1fr]">
           <Field label="Date" name="due_on" type="date" defaultValue={deadline.computed_on ?? ""} required error={errors.due_on} />

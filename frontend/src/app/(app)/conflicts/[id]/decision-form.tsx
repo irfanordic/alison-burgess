@@ -42,7 +42,7 @@ export function DecisionForm({ checkId }: { checkId: number }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form method="post" onSubmit={submit} className="space-y-4">
       <FormError message={message} />
       <fieldset className="grid gap-2 sm:grid-cols-3">
         <legend className="mb-2 text-sm font-medium">Your decision</legend>

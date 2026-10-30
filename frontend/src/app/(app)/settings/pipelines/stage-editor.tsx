@@ -58,7 +58,7 @@ export function StageEditor({ area, areaLabel, stages }: Props) {
           <li key={stage.id} className="flex items-center gap-2 px-3 py-2 text-sm">
             <span className="w-5 text-right font-mono text-xs text-muted-foreground">{index + 1}</span>
             {editing === stage.id ? (
-              <form onSubmit={(event) => rename(event, stage)} className="flex flex-1 items-center gap-1">
+              <form method="post" onSubmit={(event) => rename(event, stage)} className="flex flex-1 items-center gap-1">
                 <Input name="name" defaultValue={stage.name} maxLength={50} required autoFocus aria-label={`New name for ${stage.name}`} className="h-8" />
                 <Button type="submit" size="icon-sm" variant="ghost" aria-label="Save name" disabled={pending}>
                   <Check />
@@ -96,7 +96,7 @@ export function StageEditor({ area, areaLabel, stages }: Props) {
           </li>
         ))}
       </ol>
-      <form onSubmit={add} className="flex gap-2">
+      <form method="post" onSubmit={add} className="flex gap-2">
         <Input name="name" maxLength={50} required placeholder="New stage name" aria-label={`New stage for ${areaLabel}`} className="h-9 max-w-xs" />
         <Button type="submit" variant="outline" className="h-9" disabled={pending}>
           Add stage
