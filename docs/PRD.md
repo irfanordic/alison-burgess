@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Product** | Alison Burgess — practice management for solo lawyers |
-| **Version** | v0.2 — Draft (stack updated 2026-10-29) |
+| **Version** | v0.3 — Draft (billing & matter-type findings added 2026-10-30) |
 | **Author** | Irfan (with Claude) |
 | **Date** | 2026-10-27 |
 | **Status** | Draft — not yet reviewed by a practicing lawyer |
@@ -85,6 +85,10 @@
 - As a lawyer, I want a **one-click timer on any matter** (also on my phone) so that I capture time as I work.
 - As a lawyer, I want to **choose who pays for a matter** — the client (flat fee or hourly) or a court-appointment program (CPCS) — so that invoices and exports go to the right payer.
 - As a lawyer, I want to **turn unbilled time, expenses or a flat fee into an invoice PDF** so that I get paid faster.
+- As a lawyer, I want to **charge a flat fee plus hourly add-ons on the same matter** (e.g., a flat probate fee plus hourly accounting work) so that one invoice reflects how I actually price the work.
+- As a lawyer, I want to **charge a lower rate to clients below an income threshold** so that my sliding-scale pricing is applied automatically instead of from memory.
+- As a lawyer, I want **court filing and publication fees shown as separate pass-through costs** so that clients see they are not part of my fee.
+- As a lawyer, I want to **log time on pro bono matters without ever billing it** so that I can see and report how much free work I do.
 - As a lawyer, I want to **mark invoices paid / partially paid** and see who owes what so that I can follow up.
 
 ### Solo lawyer — documents & email
@@ -123,6 +127,8 @@
 
 #### F2. Matters
 - [ ] A matter has: title, practice area (Estate Planning, Probate, Guardianship, Mental Health, or a custom area), status (Open/Closed), stage, responsible lawyer, court and docket number, payer type, open/close dates.
+- [ ] **Probate matters have a probate type:** *Voluntary administration*, *Informal probate* or *Formal probate*. These are different court processes, so the type can drive the pipeline and the deadline rules (see Open Question 13).
+- [ ] A matter can have **more than one client** (e.g., a married couple's joint estate plan). A conflict check runs for each client.
 - [ ] **Matter participants**: link any contact to a matter with a role (client, petitioner, respondent, personal representative, doctor, guardian, opposing counsel, court, other). One contact can have different roles in different matters.
 - [ ] Matter page tabs: Overview · People · Deadlines & Tasks · Documents · Emails · Time · Billing · Activity.
 - [ ] Closing a matter requires a closing reason (e.g., *Dismissed*, *Plan signed*, *Estate closed*).
@@ -155,11 +161,15 @@
 #### F6. Time tracking
 - [ ] Start/stop timer (one running at a time, survives a page refresh) and manual entry.
 - [ ] Time recorded in **0.1-hour (6-minute) increments**, rounding rule configurable.
-- [ ] Each entry: matter, date, duration, description, billable yes/no, rate (default from user/matter).
+- [ ] Each entry: matter, date, duration, description, billable yes/no, rate (default from user/matter, adjusted by the matter's **rate tier** — see F7).
 - [ ] Given a running timer, when the user switches devices, then the same timer is visible and stoppable.
 
 #### F7. Billing
-- [ ] **Payer types** per matter: *Private — flat fee*, *Private — hourly*, *Court-appointed (CPCS)*.
+- [ ] **Payer types** per matter: *Private — flat fee*, *Private — hourly*, *Private — flat fee + hourly*, *Court-appointed (CPCS)*, *Pro bono*.
+- [ ] **Flat fee + hourly:** a matter can have a flat fee *and* billable hourly work for a defined scope (e.g., flat probate fee + hourly accounting). Given such a matter, when an invoice is created, then the flat-fee line and the unbilled hourly entries appear on the same invoice.
+- [ ] **Rate tiers:** the Owner defines tiers (e.g., *Standard* and *Reduced — below income threshold*) with a rate per tier. Each matter has a tier; new time entries default to that tier's rate. The client's actual income is **not** stored — only the tier and who set it (audit-logged).
+- [ ] **Pass-through costs:** an expense can be marked *pass-through* (court filing fee, newspaper publication fee). Pass-through costs are listed in their own section of the invoice, billed at cost, and never discounted by a rate tier.
+- [ ] **Pro bono:** time on pro bono matters is logged and reported (hours per period) but can never be added to an invoice.
 - [ ] Create an invoice from unbilled time, expenses and/or flat-fee line items; invoice PDF with firm details; numbering per firm.
 - [ ] Statuses: Draft → Sent → Partially paid → Paid → Void. Record payments manually (amount, date, method).
 - [ ] All money stored as **integer cents**; totals are calculated on the server.
@@ -191,6 +201,7 @@
 | P1-9 | Google Calendar two-way sync. |
 | P1-10 | Installable PWA + quick-timer on phone. |
 | P1-11 | E-signature for engagement letters. |
+| P1-12 | **Leads & consultations** — record a prospective client before a matter exists: how they reached the firm (contact form, phone, WhatsApp, email, online booking), the consultation date, and the outcome. Converting a lead runs the conflict check and opens the matter. |
 
 ### P2 — Future (design so we don't block these)
 - Full estate-plan **document assembly** with conditional logic and clause library.
@@ -246,6 +257,7 @@ HolidayCalendar (jurisdiction, date, name)
 **Rules that keep the data honest**
 - Every table (except global reference data such as holidays) has `firmId`.
 - Money columns are integers (cents). Durations are integer minutes.
+- Store a client's **rate tier**, never their income: it is sensitive, and the tier is all billing needs.
 - Dates that matter legally (filing date, hearing date) are stored as **dates without time**, so time zones can't shift them by a day.
 - Records with legal meaning are never hard-deleted — they're *archived* (soft delete), and the action is audit-logged.
 
@@ -334,6 +346,11 @@ HolidayCalendar (jurisdiction, date, name)
 | 8 | Pricing for other lawyers — **deferred** until after the pilot | Irfan (business) | No |
 | 9 | ~~Background jobs~~ — **Decided: Laravel queues + scheduler** (free, built in) | Engineering | — |
 | 10 | Malpractice-insurer or bar-ethics expectations for cloud practice software in MA | Legal research | No (before selling) |
+| 11 | Does she take **landlord-tenant** cases often enough to need its own practice area and pipeline, or is "custom area" enough? | Design partner | No |
+| 12 | How are **rate tiers** decided (which income measure, what proof, how often re-checked)? Does the reduced tier apply per client or per matter? | Design partner | No (before M5) |
+| 13 | Do **voluntary, informal and formal probate** need different pipeline stages and deadline rules, or one Probate pipeline with a type field? | Design partner + legal research | **Yes — before probate deadline rules ship** |
+| 14 | Does she need **pro bono hours** in a specific format (e.g., for voluntary bar reporting)? | Design partner | No |
+| 15 | Which **intake channels** matter most (contact form, WhatsApp, phone, booking)? Should any feed leads in automatically? | Design partner | No (P1) |
 
 ---
 
@@ -368,6 +385,12 @@ Rough estimates assume steady, near-full-time work by one developer with Claude.
 | **Respondent** | The person a guardianship or commitment petition is filed *against* — her client. |
 | **Petitioner** | The person or hospital asking the court for guardianship or commitment. |
 | **Personal Representative (PR)** | The person in charge of a dead person's estate. |
+| **Voluntary administration** | A simplified Massachusetts process for small estates with no real estate. No court hearing; a family member fills in a form. |
+| **Informal probate** | Probate handled by a court magistrate, with no judge or hearing. Used when the will is clear and nobody objects. |
+| **Formal probate** | Probate decided by a judge. Needed when someone objects, the original will is missing, or the court must rule on something. |
+| **Pass-through cost** | Money the lawyer pays on the client's behalf (court filing fee, newspaper notice) and bills back at cost. It is not the lawyer's fee. |
+| **Pro bono** | Legal work done for free, usually for people who can't afford a lawyer. |
+| **Rate tier / sliding scale** | Charging different hourly rates depending on the client's ability to pay, often based on an income threshold. |
 | **Conflict check** | Making sure the lawyer hasn't represented someone whose interests clash with the new client's. |
 | **CPCS** | Committee for Public Counsel Services — the Massachusetts agency that pays lawyers appointed to people who can't afford one. |
 | **IOLTA / trust account** | The bank account holding client money that isn't the lawyer's yet. |

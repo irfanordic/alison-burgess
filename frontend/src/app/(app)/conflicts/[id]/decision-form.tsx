@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 import type { ConflictDecision } from "@/lib/types";
+import { Spinner } from "@/components/loading/spinner";
 
 const OPTIONS: { value: ConflictDecision; label: string; help: string }[] = [
   { value: "clear", label: "Clear", help: "No conflict. The firm may take the matter." },
@@ -41,7 +42,7 @@ export function DecisionForm({ checkId }: { checkId: number }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form method="post" onSubmit={submit} className="space-y-4">
       <FormError message={message} />
       <fieldset className="grid gap-2 sm:grid-cols-3">
         <legend className="mb-2 text-sm font-medium">Your decision</legend>
@@ -88,6 +89,7 @@ export function DecisionForm({ checkId }: { checkId: number }) {
 
       <div className="space-y-2">
         <Button type="submit" disabled={pending || !decision} className="h-9">
+          {pending && <Spinner />}
           {pending ? "Saving…" : "Record decision"}
         </Button>
         <p className="text-xs text-muted-foreground">A decision can&apos;t be changed later. To reconsider, run a new check.</p>

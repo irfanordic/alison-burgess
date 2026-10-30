@@ -9,6 +9,7 @@ import { countdown, formatDate, shortDate } from "@/lib/dates";
 import { deadlineStatusBadge as statusBadge } from "@/lib/deadlines";
 import type { Deadline, KeyDate, MatterDeadlines } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Spinner } from "@/components/loading/spinner";
 
 type Props = {
   matterId: number;
@@ -77,7 +78,7 @@ function KeyDateForm({ matterId, keyDate, editable, onSaved }: { matterId: numbe
   }
 
   return (
-    <form onSubmit={save} className="flex items-end gap-2">
+    <form method="post" onSubmit={save} className="flex items-end gap-2">
       <div className="flex-1">
         <Field
           label={keyDate.label}
@@ -92,6 +93,7 @@ function KeyDateForm({ matterId, keyDate, editable, onSaved }: { matterId: numbe
       </div>
       {editable && changed && value && (
         <Button type="submit" disabled={pending} className="h-9">
+          {pending && <Spinner />}
           {pending ? "Saving…" : "Save"}
         </Button>
       )}
@@ -207,7 +209,7 @@ function ConfirmControls({ deadline, onConfirmed }: { deadline: Deadline; onConf
 
   if (adjusting) {
     return (
-      <form onSubmit={submitAdjusted} className="space-y-3 rounded-md border p-3">
+      <form method="post" onSubmit={submitAdjusted} className="space-y-3 rounded-md border p-3">
         <FormError message={message} />
         <div className="grid gap-3 sm:grid-cols-[11rem_1fr]">
           <Field label="Date" name="due_on" type="date" defaultValue={deadline.computed_on ?? ""} required error={errors.due_on} />
@@ -215,6 +217,7 @@ function ConfirmControls({ deadline, onConfirmed }: { deadline: Deadline; onConf
         </div>
         <div className="flex gap-2">
           <Button type="submit" disabled={pending} className="h-9">
+            {pending && <Spinner />}
             {pending ? "Saving…" : "Confirm this date"}
           </Button>
           <Button type="button" variant="ghost" className="h-9" onClick={() => setAdjusting(false)}>
@@ -230,6 +233,7 @@ function ConfirmControls({ deadline, onConfirmed }: { deadline: Deadline; onConf
       <FormError message={message} />
       <div className="flex flex-wrap gap-2">
         <Button className="h-8" disabled={pending} onClick={() => void confirm()}>
+          {pending && <Spinner />}
           {pending ? "Confirming…" : deadline.status === "needs_review" ? `Accept ${formatDate(deadline.computed_on!, shortDate)}` : "Confirm"}
         </Button>
         <Button variant="outline" className="h-8" disabled={pending} onClick={() => setAdjusting(true)}>

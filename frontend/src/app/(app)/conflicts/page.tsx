@@ -2,8 +2,8 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { TableSkeleton } from "@/components/loading/skeletons";
 import { buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { backendGet } from "@/lib/server-api";
 import type { ConflictCheck, Paginated } from "@/lib/types";
@@ -28,7 +28,7 @@ export default function ConflictChecksPage() {
           <Plus /> New check
         </Link>
       </div>
-      <Suspense fallback={<Skeleton className="h-48 w-full" />}>
+      <Suspense fallback={<TableSkeleton label="Loading conflict checks…" columns={[{ label: "Check" }, { label: "Matches", className: "hidden sm:table-cell" }, { label: "Run by", className: "hidden md:table-cell" }, { label: "Decision" }]} />}>
         <ChecksTable />
       </Suspense>
     </div>

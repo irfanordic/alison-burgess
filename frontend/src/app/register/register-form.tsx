@@ -32,7 +32,7 @@ export function RegisterForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form method="post" onSubmit={submit} className="space-y-4">
       <FormError message={message} />
       <Field label="Firm name" name="firm_name" autoComplete="organization" required autoFocus error={errors.firm_name} />
       <Field label="Your full name" name="name" autoComplete="name" required error={errors.name} />

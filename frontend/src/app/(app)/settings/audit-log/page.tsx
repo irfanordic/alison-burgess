@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TableSkeleton } from "@/components/loading/skeletons";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { backendGet } from "@/lib/server-api";
 
@@ -34,7 +34,7 @@ export default function AuditLogPage() {
           A permanent record of sign-ins and changes in your firm. Entries can&apos;t be edited or deleted.
         </p>
       </div>
-      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+      <Suspense fallback={<TableSkeleton label="Loading the audit log…" columns={[{ label: "When" }, { label: "Who" }, { label: "What" }, { label: "Details", className: "hidden sm:table-cell" }]} />}>
         <AuditTable />
       </Suspense>
     </div>

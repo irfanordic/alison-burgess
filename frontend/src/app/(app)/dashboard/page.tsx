@@ -2,6 +2,7 @@ import { Pin, ShieldCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LoadingRegion } from "@/components/loading/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Dashboard · Alison Burgess" };
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-8 w-64" />}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <Dashboard />
     </Suspense>
   );
@@ -164,5 +165,26 @@ function ItemRow({ item }: { item: DashboardItem }) {
         </p>
       </div>
     </Link>
+  );
+}
+
+// Same shape as the loaded page (heading + three columns), so nothing jumps when the data arrives.
+function DashboardSkeleton() {
+  return (
+    <LoadingRegion label="Loading your dashboard…" className="space-y-8">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <div className="grid gap-6 xl:grid-cols-3">
+        {[0, 1, 2].map((column) => (
+          <div key={column} className="space-y-3 border-l-4 border-l-muted pl-4">
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className="h-20 rounded-lg" />
+            <Skeleton className="h-20 rounded-lg" />
+          </div>
+        ))}
+      </div>
+    </LoadingRegion>
   );
 }

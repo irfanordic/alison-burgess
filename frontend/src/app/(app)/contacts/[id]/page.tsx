@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DetailSkeleton } from "@/components/loading/skeletons";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { groupRolesByMatter } from "@/lib/matters";
 import { backendGet } from "@/lib/server-api";
 import type { Contact } from "@/lib/types";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Contact · Alison Burgess" };
 
 export default function ContactPage({ params }: PageProps<"/contacts/[id]">) {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full max-w-2xl" />}>
+    <Suspense fallback={<DetailSkeleton label="Loading the contact…" className="max-w-2xl" />}>
       <ContactDetail params={params} />
     </Suspense>
   );

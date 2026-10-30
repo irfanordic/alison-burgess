@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Field, FormError } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { send } from "@/lib/client-api";
+import { Spinner } from "@/components/loading/spinner";
 
 export function CloseMatterForm({ matterId }: { matterId: number }) {
   const router = useRouter();
@@ -40,7 +41,7 @@ export function CloseMatterForm({ matterId }: { matterId: number }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form method="post" onSubmit={submit} className="space-y-3">
       <FormError message={message} />
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
         <Field label="Reason" name="closing_reason" placeholder="e.g. Plan signed, Petition dismissed" required autoFocus error={errors.closing_reason} />
@@ -48,6 +49,7 @@ export function CloseMatterForm({ matterId }: { matterId: number }) {
       </div>
       <div className="flex gap-2">
         <Button type="submit" disabled={pending} className="h-9">
+          {pending && <Spinner />}
           {pending ? "Closing…" : "Close matter"}
         </Button>
         <Button type="button" variant="ghost" className="h-9" onClick={() => setOpen(false)}>

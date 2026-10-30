@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { BoardSkeleton } from "@/components/loading/skeletons";
 import { PRACTICE_AREAS } from "@/lib/matters";
 import { backendGet } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export default function PipelinePage({ searchParams }: PageProps<"/pipeline">) {
           Where every open matter stands. Drag a card to its next stage, or use its menu.
         </p>
       </div>
-      <Suspense fallback={<Skeleton className="h-80 w-full" />}>
+      <Suspense fallback={<BoardSkeleton label="Loading the pipeline…" />}>
         <PipelineBoard searchParams={searchParams} />
       </Suspense>
     </div>

@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import { PARTICIPANT_ROLES, selectClass } from "@/lib/matters";
 import type { Contact, Participant } from "@/lib/types";
+import { Spinner } from "@/components/loading/spinner";
 
 type Props = { matterId: number; participants: Participant[]; editable: boolean };
 
@@ -85,7 +86,7 @@ export function ParticipantsPanel({ matterId, participants, editable }: Props) {
       </ul>
 
       {editable && (
-        <form onSubmit={add} className="space-y-3 rounded-lg border p-3">
+        <form method="post" onSubmit={add} className="space-y-3 rounded-lg border p-3">
           <p className="text-sm font-medium">Add someone to this matter</p>
           <ContactPicker label="Person or organization" value={contact} onChange={setContact} error={errors.contact_id} />
           <div className="grid gap-3 sm:grid-cols-2">
@@ -106,6 +107,7 @@ export function ParticipantsPanel({ matterId, participants, editable }: Props) {
             </div>
           </div>
           <Button type="submit" disabled={pending || !contact} className="h-9">
+            {pending && <Spinner />}
             {pending ? "Adding…" : "Add to matter"}
           </Button>
         </form>

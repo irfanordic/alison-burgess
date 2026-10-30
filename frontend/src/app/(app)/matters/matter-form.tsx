@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import { PAYER_TYPES, PRACTICE_AREAS, selectClass } from "@/lib/matters";
 import type { Contact, Matter } from "@/lib/types";
+import { Spinner } from "@/components/loading/spinner";
 
 type Option = { id: number; label: string };
 
@@ -68,7 +69,7 @@ export function MatterForm({ matter, teammates, clearedChecks }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form method="post" onSubmit={submit} className="space-y-6">
       <FormError message={message} />
 
       <Field label="Title" name="title" defaultValue={matter?.title ?? ""} placeholder="e.g. Guardianship defense — Elena Rivera" required autoFocus error={errors.title} />
@@ -123,6 +124,7 @@ export function MatterForm({ matter, teammates, clearedChecks }: Props) {
 
       <div className="flex gap-2">
         <Button type="submit" disabled={pending} className="h-9">
+          {pending && <Spinner />}
           {pending ? "Saving…" : matter ? "Save changes" : "Open matter"}
         </Button>
         <Button type="button" variant="ghost" className="h-9" onClick={() => router.back()}>

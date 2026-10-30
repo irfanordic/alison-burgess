@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Field, FormError } from "@/components/form";
+import { Spinner } from "@/components/loading/spinner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
@@ -143,6 +144,7 @@ function AddTaskForm({ matterId, members, onAdded }: { matterId: number; members
         </div>
       </div>
       <Button type="submit" disabled={pending} className="h-9">
+        {pending && <Spinner />}
         {pending ? "Adding…" : "Add task"}
       </Button>
     </form>
