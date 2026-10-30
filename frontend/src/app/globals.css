@@ -24,6 +24,7 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
+  --color-brand: var(--brand);
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
@@ -73,6 +74,7 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
+  --brand: #22406e; /* navy from docs/brand.md */
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -84,6 +86,7 @@
 }
 
 .dark {
+  --brand: #8faedc; /* lighter navy so it shows on dark backgrounds */
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -126,5 +129,46 @@
   }
   html {
     @apply font-sans;
+  }
+}
+/*
+ * Loading states (see docs/learning/11-loading-states.md).
+ * Loaders fade in after 300 ms, so quick answers never flash a loader.
+ */
+@utility loading-appear {
+  animation: loading-appear 150ms ease-out 300ms both;
+}
+
+@keyframes loading-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* PandaLoader: the five markings of the logo light up in turn, clockwise. */
+.panda-markings > * {
+  opacity: 0.16;
+  animation: panda-marking 1.5s ease-in-out infinite;
+}
+.panda-markings > :nth-child(1) { animation-delay: -1.5s; }
+.panda-markings > :nth-child(2) { animation-delay: -1.2s; }
+.panda-markings > :nth-child(3) { animation-delay: -0.9s; }
+.panda-markings > :nth-child(4) { animation-delay: -0.6s; }
+.panda-markings > :nth-child(5) { animation-delay: -0.3s; }
+
+@keyframes panda-marking {
+  0%,
+  60%,
+  100% {
+    opacity: 0.16;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panda-markings > * {
+    animation-duration: 3s;
   }
 }

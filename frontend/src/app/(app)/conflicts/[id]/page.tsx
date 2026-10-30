@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DetailSkeleton } from "@/components/loading/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { groupRolesByMatter } from "@/lib/matters";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
 import type { ConflictCheck, ConflictHit } from "@/lib/types";
@@ -24,7 +24,7 @@ const strengthStyle: Record<ConflictHit["strength"], string> = {
 
 export default function ConflictCheckPage({ params }: PageProps<"/conflicts/[id]">) {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full max-w-3xl" />}>
+    <Suspense fallback={<DetailSkeleton label="Loading the conflict check…" className="max-w-3xl" />}>
       <CheckDetail params={params} />
     </Suspense>
   );

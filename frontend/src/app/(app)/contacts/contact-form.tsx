@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import type { Contact, ContactType } from "@/lib/types";
+import { Spinner } from "@/components/loading/spinner";
 
 const textareaClass =
   "min-h-20 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30";
@@ -132,6 +133,7 @@ export function ContactForm({ contact }: { contact?: Contact }) {
 
       <div className="flex gap-2">
         <Button type="submit" disabled={pending} className="h-9">
+          {pending && <Spinner />}
           {pending ? "Saving…" : contact ? "Save changes" : "Create contact"}
         </Button>
         <Button type="button" variant="ghost" className="h-9" onClick={() => router.back()}>

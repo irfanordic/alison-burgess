@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { send } from "@/lib/client-api";
 import type { Deadline, KeyDate, MatterDeadlines } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Spinner } from "@/components/loading/spinner";
 
 type Props = {
   matterId: number;
@@ -98,6 +99,7 @@ function KeyDateForm({ matterId, keyDate, editable, onSaved }: { matterId: numbe
       </div>
       {editable && changed && value && (
         <Button type="submit" disabled={pending} className="h-9">
+          {pending && <Spinner />}
           {pending ? "Saving…" : "Save"}
         </Button>
       )}
@@ -235,6 +237,7 @@ function ConfirmControls({ deadline, onConfirmed }: { deadline: Deadline; onConf
         </div>
         <div className="flex gap-2">
           <Button type="submit" disabled={pending} className="h-9">
+            {pending && <Spinner />}
             {pending ? "Saving…" : "Confirm this date"}
           </Button>
           <Button type="button" variant="ghost" className="h-9" onClick={() => setAdjusting(false)}>
@@ -250,6 +253,7 @@ function ConfirmControls({ deadline, onConfirmed }: { deadline: Deadline; onConf
       <FormError message={message} />
       <div className="flex flex-wrap gap-2">
         <Button className="h-8" disabled={pending} onClick={() => void confirm()}>
+          {pending && <Spinner />}
           {pending ? "Confirming…" : deadline.status === "needs_review" ? `Accept ${formatDate(deadline.computed_on!, shortDate)}` : "Confirm"}
         </Button>
         <Button variant="outline" className="h-8" disabled={pending} onClick={() => setAdjusting(true)}>

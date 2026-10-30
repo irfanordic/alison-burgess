@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/server-api";
 import { TwoFactorSettings } from "./two-factor-settings";
+import { CardsSkeleton } from "@/components/loading/skeletons";
 
 export const metadata: Metadata = { title: "Security · Alison Burgess" };
 
@@ -12,7 +13,7 @@ export default function SecurityPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Security</h1>
         <p className="text-sm text-muted-foreground">Protect your account and your clients&apos; data.</p>
       </div>
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading…</p>}>
+      <Suspense fallback={<CardsSkeleton label="Loading security settings…" cards={1} />}>
         <SecuritySettings />
       </Suspense>
     </div>

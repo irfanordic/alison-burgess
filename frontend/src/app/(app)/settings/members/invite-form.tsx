@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
+import { Spinner } from "@/components/loading/spinner";
 
 type Created = { data: { email: string }; accept_url: string };
 
@@ -65,6 +66,7 @@ export function InviteForm() {
           </select>
         </div>
         <Button type="submit" disabled={pending} className="h-9">
+          {pending && <Spinner />}
           {pending ? "Sending…" : "Send invitation"}
         </Button>
         {errors.role && <p className="text-sm text-destructive sm:col-span-3">{errors.role[0]}</p>}

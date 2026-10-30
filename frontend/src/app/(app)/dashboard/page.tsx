@@ -2,6 +2,7 @@ import { ShieldCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LoadingRegion } from "@/components/loading/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Dashboard · Alison Burgess" };
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-8 w-64" />}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <Dashboard />
     </Suspense>
   );
@@ -80,5 +81,23 @@ function SetupCard(props: { href: string; icon: React.ReactNode; title: string; 
         </CardHeader>
       </Card>
     </Link>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <LoadingRegion label="Loading your dashboard…" className="space-y-8">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-24" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Skeleton className="h-24 rounded-xl" />
+          <Skeleton className="h-24 rounded-xl" />
+        </div>
+      </div>
+    </LoadingRegion>
   );
 }
