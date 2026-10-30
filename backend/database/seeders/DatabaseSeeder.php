@@ -10,6 +10,7 @@ use App\Enums\PracticeArea;
 use App\Enums\Role;
 use App\Enums\TriggerDate;
 use App\Models\Contact;
+use App\Models\Event;
 use App\Models\Firm;
 use App\Models\Matter;
 use App\Models\MatterKeyDate;
@@ -144,6 +145,13 @@ class DatabaseSeeder extends Seeder
         ]);
         $this->keyDate($commitment, TriggerDate::PetitionFiled, BusinessDate::now()->subDays(2)->toDateString());
 
+        // Hearings and meetings for the calendar.
+        $hearingDay = $commitment->deadlines()->withoutGlobalScopes()->value('due_on')?->format('Y-m-d');
+        $this->event($commitment, ['kind' => 'hearing', 'title' => 'Commitment hearing', 'date' => $hearingDay ?? BusinessDate::today(), 'starts_at' => '09:30', 'ends_at' => '11:00', 'location' => 'Harborview Behavioral Hospital, hearing room 2']);
+        $this->event($guardianship, ['kind' => 'meeting', 'title' => 'Meet Elena at home', 'date' => BusinessDate::now()->addDays(3)->toDateString(), 'starts_at' => '14:00', 'location' => 'Quincy']);
+        $this->event($guardianship, ['kind' => 'hearing', 'title' => 'Guardianship hearing', 'date' => BusinessDate::now()->addDays(20)->toDateString(), 'starts_at' => '09:00', 'location' => 'Norfolk Probate and Family Court']);
+        $this->event($okafor, ['kind' => 'meeting', 'title' => 'Review inventory with Grace', 'date' => BusinessDate::now()->addDays(6)->toDateString(), 'starts_at' => '10:00', 'ends_at' => '11:00', 'location' => 'Office']);
+
         // Tasks spread across the dashboard: overdue, today, this week, done.
         $paralegal = User::where('email', 'paralegal@demo.test')->first();
         $this->task($guardianship, 'Request medical certificate from Dr. Patel', BusinessDate::now()->addDay()->toDateString(), $paralegal);
@@ -152,6 +160,15 @@ class DatabaseSeeder extends Seeder
         $this->task($okafor, 'Send inventory draft to Grace', BusinessDate::now()->subDays(2)->toDateString(), $lawyer);
         $this->task($chen, 'Order death certificate copies', BusinessDate::now()->addDays(5)->toDateString(), $paralegal);
         $this->task($chen, 'Open estate bank account', null, null)->forceFill(['completed_at' => now(), 'completed_by' => $lawyer->id])->save();
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function event(Matter $matter, array $attributes): void
+    {
+        $event = new Event($attributes);
+        $event->matter_id = $matter->id;
+        $event->firm_id = $matter->firm_id;
+        $event->save();
     }
 
     private function task(Matter $matter, string $title, ?string $dueOn, ?User $assignee): Task

@@ -37,7 +37,7 @@ export const NAVIGATION: NavSection[] = [
       { href: "/pipeline", label: "Pipeline", icon: Columns3 },
       { href: "/contacts", label: "Contacts", icon: UsersRound },
       { href: "/conflicts", label: "Conflict checks", icon: ScanSearch },
-      { href: "/calendar", label: "Calendar", icon: CalendarDays, soon: true },
+      { href: "/calendar", label: "Calendar", icon: CalendarDays },
       { href: "/time", label: "Time", icon: Clock, soon: true },
       { href: "/billing", label: "Billing", icon: Receipt, ability: "view-billing", soon: true },
     ],

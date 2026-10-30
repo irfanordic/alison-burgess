@@ -145,6 +145,12 @@ class Matter extends Model
         return $this->hasMany(Deadline::class);
     }
 
+    /** @return HasMany<Event, $this> */
+    public function events(): HasMany
+    {
+        return $this->hasMany(Event::class);
+    }
+
     /** @return HasMany<Task, $this> */
     public function tasks(): HasMany
     {
