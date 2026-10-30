@@ -61,7 +61,7 @@ export function AcceptInvitation({ token, email, mode, viewerEmail }: Props) {
   }
 
   return (
-    <form onSubmit={accept} className="space-y-4">
+    <form method="post" onSubmit={accept} className="space-y-4">
       <FormError message={message} />
       {mode === "register" ? (
         <>

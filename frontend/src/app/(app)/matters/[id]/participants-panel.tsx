@@ -85,7 +85,7 @@ export function ParticipantsPanel({ matterId, participants, editable }: Props) {
       </ul>
 
       {editable && (
-        <form onSubmit={add} className="space-y-3 rounded-lg border p-3">
+        <form method="post" onSubmit={add} className="space-y-3 rounded-lg border p-3">
           <p className="text-sm font-medium">Add someone to this matter</p>
           <ContactPicker label="Person or organization" value={contact} onChange={setContact} error={errors.contact_id} />
           <div className="grid gap-3 sm:grid-cols-2">

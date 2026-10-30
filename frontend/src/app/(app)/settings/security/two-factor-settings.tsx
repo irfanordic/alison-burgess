@@ -146,7 +146,7 @@ export function TwoFactorSettings({ enabled }: { enabled: boolean }) {
         <FormError message={message} />
 
         {awaitingPassword ? (
-          <form onSubmit={confirmPassword} className="space-y-3">
+          <form method="post" onSubmit={confirmPassword} className="space-y-3">
             <p className="text-sm text-muted-foreground">For your security, please confirm your password to continue.</p>
             <Field label="Password" name="password" type="password" autoComplete="current-password" required autoFocus error={errors.password} />
             <div className="flex gap-2">
@@ -159,7 +159,7 @@ export function TwoFactorSettings({ enabled }: { enabled: boolean }) {
             Turn on two-factor login
           </Button>
         ) : step.name === "scan" ? (
-          <form onSubmit={confirmCode} className="space-y-4">
+          <form method="post" onSubmit={confirmCode} className="space-y-4">
             <ol className="list-decimal space-y-1 pl-5 text-sm">
               <li>Open your authenticator app and scan this QR code.</li>
               <li>Enter the 6-digit code the app shows.</li>
