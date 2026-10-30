@@ -12,6 +12,8 @@ use App\Http\Controllers\MeController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PublicInvitationController;
+use App\Http\Controllers\ReminderController;
+use App\Http\Controllers\ReminderSettingsController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +37,11 @@ Route::get('/health', function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', MeController::class);
     Route::get('/dashboard', DashboardController::class);
+    Route::get('/reminders', [ReminderController::class, 'index']);
+    Route::post('/reminders/read-all', [ReminderController::class, 'readAll']);
+    Route::post('/reminders/{id}/read', [ReminderController::class, 'read'])->whereNumber('id');
+    Route::get('/settings/reminders', [ReminderSettingsController::class, 'show']);
+    Route::put('/settings/reminders', [ReminderSettingsController::class, 'update']);
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
     Route::get('/members', [MemberController::class, 'index']);
     Route::post('/invitations', [InvitationController::class, 'store']);

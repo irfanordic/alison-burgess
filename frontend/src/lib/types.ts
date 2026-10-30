@@ -6,6 +6,7 @@ export type Ability =
   | "decide-conflicts"
   | "manage-members"
   | "manage-pipelines"
+  | "manage-firm-settings"
   | "view-audit-log"
   | "export-firm-data";
 
@@ -236,3 +237,17 @@ export type Dashboard = {
   today_items: DashboardItem[];
   upcoming: DashboardItem[];
 };
+
+/** One entry in the reminder bell, from GET /api/reminders */
+export type Reminder = {
+  id: number;
+  kind: "deadline" | "task";
+  title: string;
+  when: string;
+  due_on: string;
+  read: boolean;
+  created_at: string;
+  matter: { id: number; reference: string; title: string };
+};
+
+export type ReminderFeed = { unread_count: number; data: Reminder[] };

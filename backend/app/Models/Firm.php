@@ -15,6 +15,11 @@ class Firm extends Model
 {
     use HasFactory;
 
+    protected function casts(): array
+    {
+        return ['reminder_offsets' => 'array'];
+    }
+
     protected static function booted(): void
     {
         // Every firm starts with a sensible pipeline for each practice area…

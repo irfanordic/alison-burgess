@@ -19,6 +19,7 @@ enum Role: string
         'decide-conflicts',
         'manage-members',
         'manage-pipelines',
+        'manage-firm-settings',
         'view-audit-log',
         'export-firm-data',
     ];

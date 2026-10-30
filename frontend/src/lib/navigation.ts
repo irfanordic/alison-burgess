@@ -1,4 +1,5 @@
 import {
+  BellRing,
   CalendarDays,
   Clock,
   Columns3,
@@ -46,6 +47,7 @@ export const NAVIGATION: NavSection[] = [
     items: [
       { href: "/settings/members", label: "Team", icon: Users },
       { href: "/settings/pipelines", label: "Pipelines", icon: Workflow, ability: "manage-pipelines" },
+      { href: "/settings/reminders", label: "Reminders", icon: BellRing },
       { href: "/settings/security", label: "Security", icon: ShieldCheck },
       { href: "/settings/audit-log", label: "Audit log", icon: ScrollText, ability: "view-audit-log" },
     ],
