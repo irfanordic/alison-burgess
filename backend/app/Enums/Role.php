@@ -18,6 +18,7 @@ enum Role: string
         'confirm-deadlines',
         'decide-conflicts',
         'manage-members',
+        'manage-pipelines',
         'view-audit-log',
         'export-firm-data',
     ];

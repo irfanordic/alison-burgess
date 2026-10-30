@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable([
@@ -48,6 +49,20 @@ class Matter extends Model
     {
         static::creating(function (Matter $matter): void {
             $matter->assignReference();
+            $matter->stage_id ??= $matter->firstStageId();
+        });
+
+        // History starts with the stage the matter was opened in.
+        static::created(function (Matter $matter): void {
+            if ($matter->stage_id !== null) {
+                StageChange::create([
+                    'firm_id' => $matter->firm_id,
+                    'matter_id' => $matter->id,
+                    'to_stage_id' => $matter->stage_id,
+                    'to_name' => Stage::withoutGlobalScopes()->whereKey($matter->stage_id)->value('name'),
+                    'changed_by' => Auth::id(),
+                ]);
+            }
         });
     }
 
@@ -73,6 +88,15 @@ class Matter extends Model
         $this->reference = sprintf('%d-%04d', $this->year, $this->sequence);
     }
 
+    /** The first stage of this matter's practice area in its firm. */
+    public function firstStageId(): ?int
+    {
+        return Stage::withoutGlobalScopes()
+            ->where('firm_id', $this->firm_id)
+            ->forArea($this->practice_area)
+            ->value('id');
+    }
+
     public function isOpen(): bool
     {
         return $this->status === self::STATUS_OPEN;
@@ -95,6 +119,18 @@ class Matter extends Model
     public function participants(): HasMany
     {
         return $this->hasMany(MatterParticipant::class);
+    }
+
+    /** @return BelongsTo<Stage, $this> */
+    public function stage(): BelongsTo
+    {
+        return $this->belongsTo(Stage::class);
+    }
+
+    /** @return HasMany<StageChange, $this> */
+    public function stageChanges(): HasMany
+    {
+        return $this->hasMany(StageChange::class);
     }
 
     /** @return BelongsTo<User, $this> */

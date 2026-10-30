@@ -1,7 +1,9 @@
 import {
   CalendarDays,
   Clock,
+  Columns3,
   FolderKanban,
+  Workflow,
   LayoutDashboard,
   Receipt,
   ScanSearch,
@@ -31,6 +33,7 @@ export const NAVIGATION: NavSection[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/matters", label: "Matters", icon: FolderKanban },
+      { href: "/pipeline", label: "Pipeline", icon: Columns3 },
       { href: "/contacts", label: "Contacts", icon: UsersRound },
       { href: "/conflicts", label: "Conflict checks", icon: ScanSearch },
       { href: "/calendar", label: "Calendar", icon: CalendarDays, soon: true },
@@ -42,6 +45,7 @@ export const NAVIGATION: NavSection[] = [
     title: "Settings",
     items: [
       { href: "/settings/members", label: "Team", icon: Users },
+      { href: "/settings/pipelines", label: "Pipelines", icon: Workflow, ability: "manage-pipelines" },
       { href: "/settings/security", label: "Security", icon: ShieldCheck },
       { href: "/settings/audit-log", label: "Audit log", icon: ScrollText, ability: "view-audit-log" },
     ],

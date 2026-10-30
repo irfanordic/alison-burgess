@@ -5,6 +5,7 @@ export type Ability =
   | "confirm-deadlines"
   | "decide-conflicts"
   | "manage-members"
+  | "manage-pipelines"
   | "view-audit-log"
   | "export-firm-data";
 
@@ -143,7 +144,11 @@ export type Matter = {
   payer_type: PayerType;
   payer_type_label: string;
   status: "open" | "closed";
-  stage: string | null;
+  stage_id: number | null;
+  stage?: { id: number; name: string } | null;
+  stage_entered_at?: string | null;
+  days_in_stage?: number | null;
+  stage_history?: StageHistoryEntry[];
   docket_number: string | null;
   description: string | null;
   opened_on: string;
@@ -158,3 +163,10 @@ export type Matter = {
 
 /** A contact's role in one matter (on the contact page, and in conflict results). */
 export type MatterRole = { matter_id?: number; reference: string; title: string; status: "open" | "closed"; role: string; role_label?: string };
+
+export type Stage = { id: number; practice_area: PracticeArea; name: string; position: number; matter_count?: number };
+
+export type StageHistoryEntry = { from: string | null; to: string; by: string | null; at: string };
+
+/** Shape of GET /api/pipelines/{practice_area} */
+export type Pipeline = { practice_area: PracticeArea; stages: Stage[]; matters: Matter[] };
