@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { NavLinks } from "@/components/app-shell/nav-links";
+import { ReminderBell } from "@/components/app-shell/reminder-bell";
 import { UserMenu } from "@/components/app-shell/user-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCurrentUser } from "@/lib/server-api";
+import { backendGet, getCurrentUser } from "@/lib/server-api";
+import type { ReminderFeed } from "@/lib/types";
 
 /**
  * The shell around every logged-in page: sidebar (desktop), slide-over menu
@@ -46,7 +48,7 @@ async function SidebarNav() {
 }
 
 async function TopBar() {
-  const me = await getCurrentUser();
+  const [me, reminders] = await Promise.all([getCurrentUser(), backendGet<ReminderFeed>("/api/reminders")]);
   const firmName = me.firm?.name ?? "No firm";
 
   return (
@@ -55,7 +57,10 @@ async function TopBar() {
         <MobileNav firmName={firmName} abilities={me.abilities} />
         <p className="truncate text-sm font-medium">{firmName}</p>
       </div>
-      <UserMenu name={me.user.name} email={me.user.email} role={me.role} />
+      <div className="flex items-center gap-1">
+        <ReminderBell initial={reminders.data ?? { unread_count: 0, data: [] }} />
+        <UserMenu name={me.user.name} email={me.user.email} role={me.role} />
+      </div>
     </>
   );
 }

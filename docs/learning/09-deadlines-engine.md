@@ -147,6 +147,8 @@ public function test_done_deadlines_leave_the_dashboard(): void
 ```
 Then make it pass with **one line** in `DashboardController`: the deadlines query needs the same filter the tasks query already has. Does that also take done deadlines off the pinned list? Should it?
 
+**Reminders too (added in part 3):** `SendDueReminders` (in `app/Actions/`) would still remind people about a done deadline. Add the same one-line filter to its deadlines query, and copy `test_done_tasks_and_closed_matters_are_left_alone` in `ReminderTest.php` into a version for a done deadline.
+
 ### Step 3 — The button (frontend)
 In `deadlines-panel.tsx`, add `"done"` to `DeadlineStatus` in `lib/types.ts` and to `statusBadge`. Show a **Mark done** button on deadlines that have a date and aren't done (use `editable`, not `canConfirm`). On success, call `onChange(result.data.data)`, the same as `ConfirmControls`.
 
