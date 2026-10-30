@@ -2,16 +2,20 @@
 
 namespace Database\Seeders;
 
+use App\Actions\ApplyDeadlineRules;
 use App\Actions\MoveMatterToStage;
 use App\Enums\ParticipantRole;
 use App\Enums\PayerType;
 use App\Enums\PracticeArea;
 use App\Enums\Role;
+use App\Enums\TriggerDate;
 use App\Models\Contact;
 use App\Models\Firm;
 use App\Models\Matter;
+use App\Models\MatterKeyDate;
 use App\Models\Stage;
 use App\Models\User;
+use App\Support\BusinessDate;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -60,6 +64,7 @@ class DatabaseSeeder extends Seeder
             ['type' => 'person', 'first_name' => 'Thomas', 'last_name' => 'Okafor', 'date_of_birth' => '1938-07-14', 'notes' => 'Deceased.'],
             ['type' => 'person', 'first_name' => 'Linda', 'last_name' => 'Chen', 'email' => 'linda.chen@example.test', 'city' => 'Newton', 'state' => 'MA'],
             ['type' => 'person', 'first_name' => 'Ruth', 'last_name' => 'Chen', 'date_of_birth' => '1941-01-30', 'notes' => 'Deceased.'],
+            ['type' => 'person', 'first_name' => 'Jordan', 'last_name' => 'Avery', 'date_of_birth' => '1990-05-11', 'city' => 'Boston', 'state' => 'MA'],
         ];
 
         $saved = [];
@@ -120,6 +125,32 @@ class DatabaseSeeder extends Seeder
             'opened_on' => now()->subWeeks(3)->format('Y-m-d'),
         ], [[$saved['Linda Chen'], ParticipantRole::Client], [$saved['Ruth Chen'], ParticipantRole::Decedent]]);
         $this->moveTo($chen, 'Appointment');
+        $this->keyDate($chen, TriggerDate::PrAppointed, BusinessDate::now()->subDays(10)->toDateString());
+
+        $this->keyDate($okafor, TriggerDate::PrAppointed, BusinessDate::now()->subWeeks(7)->toDateString());
+
+        // A commitment case: the hearing deadline is computed from the petition date.
+        $commitment = $this->matter($firm->id, [
+            'title' => 'Commitment defense — Jordan Avery',
+            'practice_area' => PracticeArea::MentalHealth,
+            'payer_type' => PayerType::CourtAppointed,
+            'opened_on' => BusinessDate::now()->subDays(1)->toDateString(),
+            'responsible_user_id' => $lawyer->id,
+        ], [
+            [$saved['Jordan Avery'], ParticipantRole::Client],
+            [$saved['Jordan Avery'], ParticipantRole::Respondent],
+            [$saved['Harborview Behavioral Hospital'], ParticipantRole::Petitioner],
+        ]);
+        $this->keyDate($commitment, TriggerDate::PetitionFiled, BusinessDate::now()->subDays(2)->toDateString());
+    }
+
+    private function keyDate(Matter $matter, TriggerDate $trigger, string $date): void
+    {
+        $keyDate = new MatterKeyDate(['matter_id' => $matter->id, 'key' => $trigger, 'date' => $date]);
+        $keyDate->firm_id = $matter->firm_id;
+        $keyDate->save();
+
+        app(ApplyDeadlineRules::class)->keyDateChanged($matter, $trigger, null);
     }
 
     private function moveTo(Matter $matter, string $stageName): void

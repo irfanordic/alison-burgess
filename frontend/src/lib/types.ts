@@ -170,3 +170,34 @@ export type StageHistoryEntry = { from: string | null; to: string; by: string | 
 
 /** Shape of GET /api/pipelines/{practice_area} */
 export type Pipeline = { practice_area: PracticeArea; stages: Stage[]; matters: Matter[] };
+
+export type DeadlineStatus = "needs_date" | "unconfirmed" | "confirmed" | "needs_review";
+
+/** A deadline on a matter, with everything needed to check how it was worked out. */
+export type Deadline = {
+  id: number;
+  title: string;
+  status: DeadlineStatus;
+  owner: "us" | "other_party";
+  owner_label: string;
+  due_on: string | null;
+  computed_on: string | null;
+  days_until: number | null;
+  adjusted: boolean;
+  adjustment_note: string | null;
+  rule_summary: string | null;
+  source_citation: string | null;
+  rule_verified?: boolean;
+  trigger: string | null;
+  trigger_label: string | null;
+  trigger_date: string | null;
+  skipped: { date: string; reason: string }[];
+  error: string | null;
+  confirmed_at: string | null;
+  confirmed_by?: string | null;
+};
+
+export type KeyDate = { key: string; label: string; date: string | null };
+
+/** Shape of GET /api/matters/{id}/deadlines (and PUT …/key-dates/{key}) */
+export type MatterDeadlines = { key_dates: KeyDate[]; deadlines: Deadline[] };

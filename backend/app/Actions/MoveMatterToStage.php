@@ -10,12 +10,15 @@ use App\Support\Audit;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Moves a matter to another stage and records it in the stage history and the
- * audit log. Used by the board (drag and drop), the matter page, and when a
- * matter's practice area changes.
+ * Moves a matter to another stage, records it in the stage history and the
+ * audit log, and adds the deadlines attached to the new stage. Used by the
+ * board (drag and drop), the matter page, and when a matter's practice area
+ * changes.
  */
 class MoveMatterToStage
 {
+    public function __construct(private readonly ApplyDeadlineRules $deadlines) {}
+
     /** Returns false when the matter is already in that stage (nothing to record). */
     public function handle(Matter $matter, Stage $stage, ?User $actor): bool
     {
@@ -46,7 +49,10 @@ class MoveMatterToStage
                 before: ['stage' => $from?->name],
                 after: ['stage' => $stage->name],
                 actor: $actor,
+                firmId: $matter->firm_id,
             );
+
+            $this->deadlines->enteredStage($matter, $stage, $actor);
         });
 
         return true;

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\ApplyDeadlineRules;
 use App\Enums\PayerType;
 use App\Enums\PracticeArea;
 use App\Models\Concerns\BelongsToFirm;
@@ -53,15 +54,20 @@ class Matter extends Model
         });
 
         // History starts with the stage the matter was opened in.
+        // Entering that first stage also adds its deadlines.
         static::created(function (Matter $matter): void {
             if ($matter->stage_id !== null) {
+                $stage = Stage::withoutGlobalScopes()->findOrFail($matter->stage_id);
+
                 StageChange::create([
                     'firm_id' => $matter->firm_id,
                     'matter_id' => $matter->id,
-                    'to_stage_id' => $matter->stage_id,
-                    'to_name' => Stage::withoutGlobalScopes()->whereKey($matter->stage_id)->value('name'),
+                    'to_stage_id' => $stage->id,
+                    'to_name' => $stage->name,
                     'changed_by' => Auth::id(),
                 ]);
+
+                app(ApplyDeadlineRules::class)->enteredStage($matter, $stage, Auth::user());
             }
         });
     }
@@ -131,6 +137,18 @@ class Matter extends Model
     public function stageChanges(): HasMany
     {
         return $this->hasMany(StageChange::class);
+    }
+
+    /** @return HasMany<Deadline, $this> */
+    public function deadlines(): HasMany
+    {
+        return $this->hasMany(Deadline::class);
+    }
+
+    /** @return HasMany<MatterKeyDate, $this> */
+    public function keyDates(): HasMany
+    {
+        return $this->hasMany(MatterKeyDate::class);
     }
 
     /** @return BelongsTo<User, $this> */
