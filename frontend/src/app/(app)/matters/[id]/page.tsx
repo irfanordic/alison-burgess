@@ -8,9 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
-import type { Matter, MatterDeadlines, Stage, Task, Team } from "@/lib/types";
+import type { Matter, MatterDeadlines, MatterEvent, Stage, Task, Team } from "@/lib/types";
 import { CloseMatterForm } from "./close-matter-form";
 import { DeadlinesPanel } from "./deadlines-panel";
+import { EventsPanel } from "./events-panel";
 import { ParticipantsPanel } from "./participants-panel";
 import { StagePanel } from "./stage-panel";
 import { TasksPanel } from "./tasks-panel";
@@ -32,11 +33,12 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
 
-  const [{ status, data }, stages, deadlines, tasks, team, me] = await Promise.all([
+  const [{ status, data }, stages, deadlines, tasks, events, team, me] = await Promise.all([
     backendGet<{ data: Matter }>(`/api/matters/${id}`),
     backendGet<{ data: Stage[] }>("/api/stages"),
     backendGet<MatterDeadlines>(`/api/matters/${id}/deadlines`),
     backendGet<{ data: Task[] }>(`/api/matters/${id}/tasks`),
+    backendGet<{ data: MatterEvent[]; today: string }>(`/api/matters/${id}/events`),
     backendGet<Team>("/api/members"),
     getCurrentUser(),
   ]);
@@ -98,6 +100,21 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
                 initial={deadlines.data ?? { key_dates: [], deadlines: [] }}
                 editable={isOpen}
                 canConfirm={me.abilities.includes("confirm-deadlines")}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Hearings &amp; meetings</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EventsPanel
+                key={JSON.stringify(events.data)}
+                matterId={matter.id}
+                initial={events.data?.data ?? []}
+                today={events.data?.today ?? matter.opened_on}
+                editable={isOpen}
               />
             </CardContent>
           </Card>

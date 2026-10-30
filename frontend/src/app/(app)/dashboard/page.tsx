@@ -6,10 +6,11 @@ import { LoadingRegion } from "@/components/loading/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { clock } from "@/lib/calendar";
 import { countdown, formatDate, shortDate } from "@/lib/dates";
 import { deadlineStatusBadge } from "@/lib/deadlines";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
-import type { Dashboard as DashboardData, DashboardItem } from "@/lib/types";
+import type { Dashboard as DashboardData, DashboardItem, DeadlineStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard · Alison Burgess" };
@@ -131,7 +132,9 @@ function ItemList({ items }: { items: DashboardItem[] }) {
 
 function ItemRow({ item }: { item: DashboardItem }) {
   const due = item.days_until !== null ? countdown(item.days_until) : null;
-  const badge = item.status !== "open" ? deadlineStatusBadge[item.status] : null;
+  const badge = item.type === "deadline" && item.status in deadlineStatusBadge ? deadlineStatusBadge[item.status as DeadlineStatus] : null;
+  // For hearings and meetings the status is the kind ("hearing"); for the rest, the type.
+  const label = item.type === "event" ? item.status : item.type;
 
   return (
     <Link
@@ -141,12 +144,13 @@ function ItemRow({ item }: { item: DashboardItem }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="font-medium">
-            <span className="mr-1.5 text-xs font-normal uppercase tracking-wide text-muted-foreground">{item.type}</span>
+            <span className="mr-1.5 text-xs font-normal uppercase tracking-wide text-muted-foreground">{label}</span>
             {item.title}
           </p>
           <p className="truncate text-xs text-muted-foreground">
             <span className="font-mono">{item.matter.reference}</span> · {item.matter.title}
           </p>
+          {item.location && <p className="truncate text-xs text-muted-foreground">{item.location}</p>}
           <div className="flex flex-wrap gap-1.5">
             {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
             {item.owner === "other_party" && <Badge variant="outline">Other party’s deadline</Badge>}
@@ -156,7 +160,10 @@ function ItemRow({ item }: { item: DashboardItem }) {
         <p className="shrink-0 text-right">
           {item.due_on ? (
             <>
-              <span className="block font-medium">{formatDate(item.due_on, shortDate)}</span>
+              <span className="block font-medium">
+                {formatDate(item.due_on, shortDate)}
+                {item.starts_at && `, ${clock(item.starts_at)}`}
+              </span>
               {due && <span className={cn("text-xs font-medium", due.tone)}>{due.text}</span>}
             </>
           ) : (

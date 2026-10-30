@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeadlineController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MatterController;
 use App\Http\Controllers\MatterParticipantController;
@@ -37,6 +39,7 @@ Route::get('/health', function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', MeController::class);
     Route::get('/dashboard', DashboardController::class);
+    Route::get('/calendar', CalendarController::class);
     Route::get('/reminders', [ReminderController::class, 'index']);
     Route::post('/reminders/read-all', [ReminderController::class, 'readAll']);
     Route::post('/reminders/{id}/read', [ReminderController::class, 'read'])->whereNumber('id');
@@ -61,6 +64,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/matters/{matter}/tasks', [TaskController::class, 'index']);
     Route::post('/matters/{matter}/tasks', [TaskController::class, 'store']);
     Route::put('/tasks/{task}', [TaskController::class, 'update']);
+    Route::get('/matters/{matter}/events', [EventController::class, 'index']);
+    Route::post('/matters/{matter}/events', [EventController::class, 'store']);
+    Route::put('/events/{event}', [EventController::class, 'update']);
+    Route::post('/events/{event}/cancel', [EventController::class, 'cancel']);
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
 });
 

@@ -218,12 +218,15 @@ export type Task = {
 
 /** One row on the dashboard: a deadline or a task, in the same shape. */
 export type DashboardItem = {
-  type: "deadline" | "task";
+  type: "deadline" | "event" | "task";
   id: number;
   title: string;
   due_on: string | null;
   days_until: number | null;
-  status: DeadlineStatus | "open";
+  /** Deadline status, "open" for tasks, or the event kind for hearings and meetings. */
+  status: DeadlineStatus | "open" | EventKind;
+  starts_at: string | null;
+  location: string | null;
   owner: "us" | "other_party" | null;
   assignee: string | null;
   matter: { id: number; reference: string; title: string; practice_area: PracticeArea };
@@ -251,3 +254,38 @@ export type Reminder = {
 };
 
 export type ReminderFeed = { unread_count: number; data: Reminder[] };
+
+export type EventKind = "hearing" | "meeting" | "other";
+
+/** A hearing or meeting on a matter, from /api/matters/{id}/events. Times are local to the firm ("09:00"). */
+export type MatterEvent = {
+  id: number;
+  matter_id: number;
+  kind: EventKind;
+  kind_label: string;
+  title: string;
+  date: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  location: string | null;
+  cancelled: boolean;
+};
+
+/** One entry on the calendar: a deadline, a hearing/meeting, or a task. */
+export type CalendarItem = {
+  type: "deadline" | "event" | "task";
+  id: number;
+  title: string;
+  date: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  status: DeadlineStatus | null;
+  owner: "us" | "other_party" | null;
+  kind: EventKind | null;
+  location: string | null;
+  assignee: string | null;
+  matter: { id: number; reference: string; title: string; practice_area: PracticeArea };
+};
+
+/** Shape of GET /api/calendar */
+export type CalendarData = { today: string; from: string; to: string; items: CalendarItem[] };
