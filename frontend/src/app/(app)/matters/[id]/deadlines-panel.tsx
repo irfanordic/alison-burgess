@@ -5,6 +5,8 @@ import { Field, FormError } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { send } from "@/lib/client-api";
+import { countdown, formatDate, shortDate } from "@/lib/dates";
+import { deadlineStatusBadge as statusBadge } from "@/lib/deadlines";
 import type { Deadline, KeyDate, MatterDeadlines } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/loading/spinner";
@@ -15,14 +17,6 @@ type Props = {
   editable: boolean;
   canConfirm: boolean;
 };
-
-// Date-only values are midnight UTC; format in UTC or they show a day early in Boston.
-const longDate = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const shortDate = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-
-function formatDate(value: string, format = longDate) {
-  return format.format(new Date(value));
-}
 
 export function DeadlinesPanel({ matterId, initial, editable, canConfirm }: Props) {
   const [data, setData] = useState(initial);
@@ -105,20 +99,6 @@ function KeyDateForm({ matterId, keyDate, editable, onSaved }: { matterId: numbe
       )}
     </form>
   );
-}
-
-const statusBadge: Record<Deadline["status"], { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  needs_date: { label: "Needs a date", variant: "outline" },
-  unconfirmed: { label: "Unconfirmed", variant: "secondary" },
-  confirmed: { label: "Confirmed", variant: "default" },
-  needs_review: { label: "Needs review", variant: "destructive" },
-};
-
-function countdown(days: number): { text: string; tone: string } {
-  if (days < 0) return { text: `${-days} day${days === -1 ? "" : "s"} overdue`, tone: "text-destructive" };
-  if (days === 0) return { text: "today", tone: "text-destructive" };
-  if (days <= 7) return { text: `in ${days} day${days === 1 ? "" : "s"}`, tone: "text-amber-700 dark:text-amber-400" };
-  return { text: `in ${days} days`, tone: "text-muted-foreground" };
 }
 
 function DeadlineItem({ deadline, canConfirm, onChange }: { deadline: Deadline; canConfirm: boolean; onChange: (deadline: Deadline) => void }) {

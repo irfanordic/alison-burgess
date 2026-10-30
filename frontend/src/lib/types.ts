@@ -201,3 +201,38 @@ export type KeyDate = { key: string; label: string; date: string | null };
 
 /** Shape of GET /api/matters/{id}/deadlines (and PUT …/key-dates/{key}) */
 export type MatterDeadlines = { key_dates: KeyDate[]; deadlines: Deadline[] };
+
+/** A task on a matter, from /api/matters/{id}/tasks */
+export type Task = {
+  id: number;
+  matter_id: number;
+  title: string;
+  due_on: string | null;
+  days_until: number | null;
+  done: boolean;
+  assignee?: { id: number; name: string } | null;
+  completed_at: string | null;
+  completed_by?: string | null;
+};
+
+/** One row on the dashboard: a deadline or a task, in the same shape. */
+export type DashboardItem = {
+  type: "deadline" | "task";
+  id: number;
+  title: string;
+  due_on: string | null;
+  days_until: number | null;
+  status: DeadlineStatus | "open";
+  owner: "us" | "other_party" | null;
+  assignee: string | null;
+  matter: { id: number; reference: string; title: string; practice_area: PracticeArea };
+};
+
+/** Shape of GET /api/dashboard */
+export type Dashboard = {
+  today: string;
+  pinned: DashboardItem[];
+  overdue: DashboardItem[];
+  today_items: DashboardItem[];
+  upcoming: DashboardItem[];
+};
