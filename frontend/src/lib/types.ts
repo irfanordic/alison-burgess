@@ -289,3 +289,24 @@ export type CalendarItem = {
 
 /** Shape of GET /api/calendar */
 export type CalendarData = { today: string; from: string; to: string; items: CalendarItem[] };
+
+/** One uploaded file. Versions come newest first, so versions[0] is the current file. */
+export type DocumentVersion = {
+  id: number;
+  version: number;
+  original_name: string;
+  mime_type: string;
+  size: number; // bytes
+  uploaded_by: string | null;
+  uploaded_at: string; // ISO instant
+};
+
+/** A document on a matter, from /api/matters/{id}/documents. */
+export type MatterDocument = {
+  id: number;
+  matter_id: number;
+  name: string;
+  folder: string | null;
+  archived: boolean;
+  versions: DocumentVersion[];
+};

@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "backend",
-      "runtimeExecutable": "php",
-      "runtimeArgs": ["backend/artisan", "serve", "--port=8000"],
+      "runtimeExecutable": "composer",
+      "runtimeArgs": ["--working-dir=backend", "serve"],
       "port": 8000
     },
     {

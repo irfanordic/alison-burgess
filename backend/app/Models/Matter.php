@@ -151,6 +151,12 @@ class Matter extends Model
         return $this->hasMany(Event::class);
     }
 
+    /** @return HasMany<Document, $this> */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
     /** @return HasMany<Task, $this> */
     public function tasks(): HasMany
     {
