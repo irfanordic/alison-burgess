@@ -16,10 +16,13 @@ use App\Http\Controllers\MeController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PublicInvitationController;
+use App\Http\Controllers\RateTierController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ReminderSettingsController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TimeEntryController;
+use App\Http\Controllers\TimerController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -76,6 +79,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/documents/{document}/versions', [DocumentController::class, 'storeVersion']);
     Route::post('/documents/{document}/archive', [DocumentController::class, 'archive']);
     Route::post('/document-versions/{version}/link', [DocumentController::class, 'link']);
+    Route::get('/matters/{matter}/time-entries', [TimeEntryController::class, 'forMatter']);
+    Route::apiResource('time-entries', TimeEntryController::class)->except('show')->parameters(['time-entries' => 'timeEntry']);
+    Route::get('/timer', [TimerController::class, 'show']);
+    Route::post('/timer', [TimerController::class, 'store']);
+    Route::put('/timer', [TimerController::class, 'update']);
+    Route::post('/timer/stop', [TimerController::class, 'stop']);
+    Route::delete('/timer', [TimerController::class, 'destroy']);
+    Route::get('/rate-tiers', [RateTierController::class, 'index']);
+    Route::post('/rate-tiers', [RateTierController::class, 'store']);
+    Route::put('/rate-tiers/{rateTier}', [RateTierController::class, 'update']);
+    Route::post('/rate-tiers/{rateTier}/archive', [RateTierController::class, 'archive']);
+    Route::put('/settings/time-rounding', [RateTierController::class, 'rounding']);
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
 });
 

@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import { PAYER_TYPES, PRACTICE_AREAS, selectClass } from "@/lib/matters";
-import type { Contact, Matter } from "@/lib/types";
+import { formatMoney } from "@/lib/time";
+import type { Contact, Matter, RateTier } from "@/lib/types";
 import { Spinner } from "@/components/loading/spinner";
 
 type Option = { id: number; label: string };
@@ -17,6 +18,8 @@ type Props = {
   matter?: Matter;
   teammates: Option[];
   clearedChecks: Option[];
+  /** null: this person can't see billing, so the field isn't shown (or sent). */
+  rateTiers: RateTier[] | null;
 };
 
 function Select({ id, label, error, children, ...props }: React.ComponentProps<"select"> & { id: string; label: string; error?: string[] }) {
@@ -32,12 +35,13 @@ function Select({ id, label, error, children, ...props }: React.ComponentProps<"
 }
 
 /** Open a new matter (no `matter`) or edit one. The client is chosen only when opening. */
-export function MatterForm({ matter, teammates, clearedChecks }: Props) {
+export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Props) {
   const router = useRouter();
   const [client, setClient] = useState<Pick<Contact, "id" | "display_name" | "type" | "email"> | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const defaultTier = rateTiers?.find((tier) => tier.is_default);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +51,7 @@ export function MatterForm({ matter, teammates, clearedChecks }: Props) {
       responsible_user_id: form.responsible_user_id || null,
       conflict_check_id: form.conflict_check_id || null,
       opened_on: form.opened_on || null,
+      ...(rateTiers ? { rate_tier_id: form.rate_tier_id ? Number(form.rate_tier_id) : null } : {}),
       ...(matter ? {} : { client_contact_id: client?.id ?? null }),
     };
 
@@ -91,6 +96,20 @@ export function MatterForm({ matter, teammates, clearedChecks }: Props) {
             </option>
           ))}
         </Select>
+        {rateTiers && (
+          <Select id="rate_tier_id" label="Rate tier" defaultValue={matter?.rate_tier?.id ?? ""} error={errors.rate_tier_id}>
+            <option value="">Firm default{defaultTier ? ` (${defaultTier.name}, ${formatMoney(defaultTier.hourly_rate_cents)}/h)` : ""}</option>
+            {rateTiers.map((tier) => (
+              <option key={tier.id} value={tier.id}>
+                {tier.name} — {formatMoney(tier.hourly_rate_cents)}/h
+              </option>
+            ))}
+            {/* A tier archived since it was chosen stays selectable for this matter only. */}
+            {matter?.rate_tier && !rateTiers.some((tier) => tier.id === matter.rate_tier?.id) && (
+              <option value={matter.rate_tier.id}>{matter.rate_tier.name} (archived)</option>
+            )}
+          </Select>
+        )}
         <Select id="responsible_user_id" label="Responsible lawyer" defaultValue={matter?.responsible_user?.id ?? ""} error={errors.responsible_user_id}>
           <option value="">— Not assigned —</option>
           {teammates.map((person) => (

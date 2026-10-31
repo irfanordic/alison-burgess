@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
-import type { Matter, MatterDeadlines, MatterDocument, MatterEvent, Stage, Task, Team } from "@/lib/types";
+import type { Matter, MatterDeadlines, MatterDocument, MatterEvent, MatterTime, RunningTimer, Stage, Task, Team } from "@/lib/types";
 import { CloseMatterForm } from "./close-matter-form";
 import { DeadlinesPanel } from "./deadlines-panel";
 import { DocumentsPanel } from "./documents-panel";
@@ -16,6 +16,7 @@ import { EventsPanel } from "./events-panel";
 import { ParticipantsPanel } from "./participants-panel";
 import { StagePanel } from "./stage-panel";
 import { TasksPanel } from "./tasks-panel";
+import { TimePanel } from "./time-panel";
 
 export const metadata: Metadata = { title: "Matter · Alison Burgess" };
 
@@ -34,13 +35,15 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
 
-  const [{ status, data }, stages, deadlines, tasks, events, documents, team, me] = await Promise.all([
+  const [{ status, data }, stages, deadlines, tasks, events, documents, time, timer, team, me] = await Promise.all([
     backendGet<{ data: Matter }>(`/api/matters/${id}`),
     backendGet<{ data: Stage[] }>("/api/stages"),
     backendGet<MatterDeadlines>(`/api/matters/${id}/deadlines`),
     backendGet<{ data: Task[] }>(`/api/matters/${id}/tasks`),
     backendGet<{ data: MatterEvent[]; today: string }>(`/api/matters/${id}/events`),
     backendGet<{ data: MatterDocument[]; folders: string[] }>(`/api/matters/${id}/documents`),
+    backendGet<MatterTime>(`/api/matters/${id}/time-entries`),
+    backendGet<{ data: RunningTimer | null }>("/api/timer"),
     backendGet<Team>("/api/members"),
     getCurrentUser(),
   ]);
@@ -49,10 +52,12 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const matter = data.data;
   const areaStages = (stages.data?.data ?? []).filter((stage) => stage.practice_area === matter.practice_area);
   const isOpen = matter.status === "open";
+  const canSeeBilling = me.abilities.includes("view-billing");
 
   const details: [string, React.ReactNode][] = [
     ["Practice area", matter.practice_area_label],
     ["Who pays", matter.payer_type_label],
+    ...(canSeeBilling ? ([["Rate tier", matter.rate_tier ? matter.rate_tier.name : "Firm default"]] as [string, React.ReactNode][]) : []),
     ["Responsible", matter.responsible_user?.name ?? "Not assigned"],
     ["Opened", dateFormat.format(new Date(matter.opened_on))],
     ["Docket number", matter.docket_number ?? "—"],
@@ -132,6 +137,22 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
                 initial={tasks.data?.data ?? []}
                 members={team.data?.members ?? []}
                 editable={isOpen}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Time</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Not tied to isOpen either: the closing letter is still work to log. */}
+              <TimePanel
+                key={JSON.stringify(time.data)}
+                matter={{ id: matter.id, reference: matter.reference, title: matter.title, payer_type: matter.payer_type }}
+                initial={time.data ?? { data: [], totals: { minutes: 0, hours: "0.0", billable_minutes: 0, billable_hours: "0.0" }, today: matter.opened_on }}
+                timer={timer.data?.data ?? null}
+                canSeeBilling={canSeeBilling}
               />
             </CardContent>
           </Card>

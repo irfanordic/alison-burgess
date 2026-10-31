@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TimeRounding;
 use App\Support\DefaultDeadlineRules;
 use App\Support\DefaultStages;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,9 +16,15 @@ class Firm extends Model
 {
     use HasFactory;
 
+    /** Mirrors the column default, so a new firm reads "up" before it's re-fetched. */
+    protected $attributes = ['time_rounding' => 'up'];
+
     protected function casts(): array
     {
-        return ['reminder_offsets' => 'array'];
+        return [
+            'reminder_offsets' => 'array',
+            'time_rounding' => TimeRounding::class,
+        ];
     }
 
     protected static function booted(): void
@@ -64,6 +71,12 @@ class Firm extends Model
     public function deadlineRules(): HasMany
     {
         return $this->hasMany(DeadlineRule::class);
+    }
+
+    /** @return HasMany<RateTier, $this> */
+    public function rateTiers(): HasMany
+    {
+        return $this->hasMany(RateTier::class);
     }
 
     /** @return BelongsToMany<User, $this> */

@@ -14,8 +14,10 @@ use App\Models\Event;
 use App\Models\Firm;
 use App\Models\Matter;
 use App\Models\MatterKeyDate;
+use App\Models\RateTier;
 use App\Models\Stage;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\BusinessDate;
 use Illuminate\Database\Seeder;
@@ -160,6 +162,40 @@ class DatabaseSeeder extends Seeder
         $this->task($okafor, 'Send inventory draft to Grace', BusinessDate::now()->subDays(2)->toDateString(), $lawyer);
         $this->task($chen, 'Order death certificate copies', BusinessDate::now()->addDays(5)->toDateString(), $paralegal);
         $this->task($chen, 'Open estate bank account', null, null)->forceFill(['completed_at' => now(), 'completed_by' => $lawyer->id])->save();
+
+        // Rate tiers (demo numbers, not advice on what to charge) and some logged time.
+        $standard = $this->rateTier($firm->id, 'Standard', 25000, default: true);
+        $reduced = $this->rateTier($firm->id, 'Reduced — below income threshold', 15000);
+        $cpcs = $this->rateTier($firm->id, 'CPCS appointment', 8500);
+        $guardianship->forceFill(['rate_tier_id' => $reduced->id])->save();
+        $commitment->forceFill(['rate_tier_id' => $cpcs->id])->save();
+        $okafor->forceFill(['rate_tier_id' => $standard->id])->save();
+
+        $this->time($guardianship, $lawyer, 2, 78, 'Reviewed guardianship petition and medical certificate', $reduced);
+        $this->time($guardianship, $paralegal, 1, 24, 'Requested medical records from Dr. Patel', $reduced);
+        $this->time($commitment, $lawyer, 1, 90, 'Met client at Harborview; reviewed hospital record', $cpcs);
+        $this->time($okafor, $lawyer, 3, 42, 'Call with Grace about the inventory', $standard);
+        $this->time($plan, $lawyer, 130, 60, 'Signing meeting', $standard, billable: false);
+    }
+
+    private function rateTier(int $firmId, string $name, int $cents, bool $default = false): RateTier
+    {
+        $tier = new RateTier(['name' => $name, 'hourly_rate_cents' => $cents]);
+        $tier->firm_id = $firmId;
+        $tier->is_default = $default;
+        $tier->save();
+
+        return $tier;
+    }
+
+    private function time(Matter $matter, User $user, int $daysAgo, int $minutes, string $description, RateTier $tier, bool $billable = true): void
+    {
+        $entry = new TimeEntry(['worked_on' => BusinessDate::now()->subDays($daysAgo)->toDateString(), 'minutes' => $minutes, 'description' => $description, 'billable' => $billable]);
+        $entry->matter_id = $matter->id;
+        $entry->user_id = $user->id;
+        $entry->firm_id = $matter->firm_id;
+        $entry->rate_cents = $tier->hourly_rate_cents;
+        $entry->save();
     }
 
     /** @param  array<string, mixed>  $attributes */

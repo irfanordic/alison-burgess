@@ -138,6 +138,7 @@ class MatterController extends Controller
             'participants' => fn ($query) => $query->orderBy('id'),
             'participants.contact',
             'responsibleUser:id,name',
+            'rateTier:id,name,hourly_rate_cents',
             'conflictCheck:id,decision',
             'stage:id,name',
             'stageChanges' => fn ($query) => $query->latest('id')->with('changer:id,name'),

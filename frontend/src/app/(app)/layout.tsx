@@ -5,9 +5,10 @@ import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { NavLinks } from "@/components/app-shell/nav-links";
 import { ReminderBell } from "@/components/app-shell/reminder-bell";
 import { UserMenu } from "@/components/app-shell/user-menu";
+import { TimerWidget } from "@/components/time/timer-widget";
 import { Skeleton } from "@/components/ui/skeleton";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
-import type { ReminderFeed } from "@/lib/types";
+import type { ReminderFeed, RunningTimer } from "@/lib/types";
 
 /**
  * The shell around every logged-in page: sidebar (desktop), slide-over menu
@@ -48,7 +49,11 @@ async function SidebarNav() {
 }
 
 async function TopBar() {
-  const [me, reminders] = await Promise.all([getCurrentUser(), backendGet<ReminderFeed>("/api/reminders")]);
+  const [me, reminders, timer] = await Promise.all([
+    getCurrentUser(),
+    backendGet<ReminderFeed>("/api/reminders"),
+    backendGet<{ data: RunningTimer | null }>("/api/timer"),
+  ]);
   const firmName = me.firm?.name ?? "No firm";
 
   return (
@@ -58,6 +63,7 @@ async function TopBar() {
         <p className="truncate text-sm font-medium">{firmName}</p>
       </div>
       <div className="flex items-center gap-1">
+        <TimerWidget initial={timer.data?.data ?? null} />
         <ReminderBell initial={reminders.data ?? { unread_count: 0, data: [] }} />
         <UserMenu name={me.user.name} email={me.user.email} role={me.role} />
       </div>
