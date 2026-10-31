@@ -43,6 +43,10 @@
             "npm install --ignore-scripts",
             "npm run build"
         ],
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "PHP_INI_SCAN_DIR=\":$(pwd)/php\" php artisan serve"
+        ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"

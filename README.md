@@ -27,7 +27,7 @@ cd backend
 composer install
 cp .env.example .env && php artisan key:generate   # first time only
 php artisan migrate --seed                         # tables + fictional demo firm
-php artisan serve
+composer serve                                     # = php artisan serve, with 50 MB uploads allowed
 
 # 3. Frontend → http://localhost:3000   (in another terminal)
 cd frontend

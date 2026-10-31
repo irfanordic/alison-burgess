@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // The /backend rewrite holds request bodies in memory and silently cuts them off
+    // at 10 MB, so bigger uploads hang. Documents may be 50 MB (plus form overhead).
+    proxyClientMaxBodySize: "55mb",
+  },
   turbopack: {
     rules: {
       "*.css": {

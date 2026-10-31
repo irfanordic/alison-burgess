@@ -47,6 +47,28 @@ return [
             'report' => false,
         ],
 
+        // Client files on matters. Never public: they're downloaded only through
+        // short-lived signed links (DocumentDownloadController). Locally they sit in
+        // storage/app/private/documents. In production set DOCUMENTS_DRIVER=s3 (needs
+        // the league/flysystem-aws-s3-v3 package) and the bucket encrypts every file.
+        'documents' => env('DOCUMENTS_DRIVER', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('DOCUMENTS_BUCKET', env('AWS_BUCKET')),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'visibility' => 'private',
+            'options' => ['ServerSideEncryption' => 'AES256'], // encrypted at rest
+            'throw' => true,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('app/private/documents'),
+            'serve' => false,
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

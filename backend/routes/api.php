@@ -6,6 +6,8 @@ use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeadlineController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MatterController;
@@ -68,8 +70,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/matters/{matter}/events', [EventController::class, 'store']);
     Route::put('/events/{event}', [EventController::class, 'update']);
     Route::post('/events/{event}/cancel', [EventController::class, 'cancel']);
+    Route::get('/matters/{matter}/documents', [DocumentController::class, 'index']);
+    Route::post('/matters/{matter}/documents', [DocumentController::class, 'store']);
+    Route::put('/documents/{document}', [DocumentController::class, 'update']);
+    Route::post('/documents/{document}/versions', [DocumentController::class, 'storeVersion']);
+    Route::post('/documents/{document}/archive', [DocumentController::class, 'archive']);
+    Route::post('/document-versions/{version}/link', [DocumentController::class, 'link']);
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
 });
+
+// The signed link is the credential (see DocumentController::link). "relative" because the
+// browser reaches us through the frontend's /backend proxy, so the host differs.
+Route::get('/document-versions/{id}/download', DocumentDownloadController::class)
+    ->whereNumber('id')
+    ->middleware(['signed:relative', 'throttle:60,1'])
+    ->name('document-versions.download');
 
 // Public: the person invited isn't a member yet; the token in the link is the credential.
 Route::middleware('throttle:20,1')
