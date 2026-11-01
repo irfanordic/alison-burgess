@@ -20,9 +20,9 @@ async function Detail({ params }: { params: PageProps<"/invoices/[id]">["params"
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
 
-  const { status, data } = await backendGet<{ data: Invoice }>(`/api/invoices/${id}`);
+  const { status, data } = await backendGet<{ data: Invoice; today: string }>(`/api/invoices/${id}`);
   // 403 (no billing access) looks the same as "doesn't exist" from here.
   if (status !== 200 || !data) notFound();
 
-  return <InvoiceView key={JSON.stringify(data.data)} initial={data.data} />;
+  return <InvoiceView key={JSON.stringify(data.data)} initial={data.data} today={data.today} />;
 }

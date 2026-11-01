@@ -9,8 +9,8 @@
     },
     {
       "name": "frontend",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "frontend", "dev"],
+      "runtimeExecutable": "frontend/node_modules/.bin/next",
+      "runtimeArgs": ["dev", "frontend"],
       "port": 3000
     }
   ]

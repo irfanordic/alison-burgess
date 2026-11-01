@@ -10,6 +10,7 @@ import { backendGet } from "@/lib/server-api";
 import { formatMoney } from "@/lib/time";
 import type { Invoice, InvoiceStatus, Paginated } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { BillingTabs } from "./billing-tabs";
 
 export const metadata: Metadata = { title: "Billing · Alison Burgess" };
 
@@ -17,6 +18,8 @@ const FILTERS: { value: InvoiceStatus | null; label: string }[] = [
   { value: null, label: "All" },
   { value: "draft", label: "Drafts" },
   { value: "sent", label: "Sent" },
+  { value: "partially_paid", label: "Partially paid" },
+  { value: "paid", label: "Paid" },
   { value: "void", label: "Void" },
 ];
 
@@ -27,6 +30,7 @@ export default function BillingPage({ searchParams }: PageProps<"/billing">) {
         <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
         <p className="text-sm text-muted-foreground">Every invoice in the firm. Create one from a matter’s Billing card.</p>
       </div>
+      <BillingTabs current="invoices" />
       <Suspense fallback={<CardsSkeleton label="Loading invoices…" cards={1} lines={6} />}>
         <Invoices searchParams={searchParams} />
       </Suspense>
@@ -73,7 +77,10 @@ async function Invoices({ searchParams }: { searchParams: PageProps<"/billing">[
                       {invoice.issued_on ? `Issued ${formatDate(invoice.issued_on, shortDate)}` : "Not issued"}
                       {invoice.due_on && ` · due ${formatDate(invoice.due_on, shortDate)}`}
                     </span>
-                    <span className="w-24 text-right tabular-nums">{formatMoney(invoice.total_cents)}</span>
+                    <span className="w-28 text-right tabular-nums">
+                      {formatMoney(invoice.total_cents)}
+                      {invoice.status === "partially_paid" && <span className="block text-xs text-muted-foreground">{formatMoney(invoice.balance_cents)} owed</span>}
+                    </span>
                   </Link>
                 </li>
               ))}

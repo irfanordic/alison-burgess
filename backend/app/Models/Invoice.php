@@ -29,6 +29,7 @@ class Invoice extends Model
             'expenses_cents' => 'integer',
             'pass_through_cents' => 'integer',
             'total_cents' => 'integer',
+            'paid_cents' => 'integer',
             'issued_at' => 'immutable_datetime',
             'voided_at' => 'immutable_datetime',
         ];
@@ -37,6 +38,34 @@ class Invoice extends Model
     public function isDraft(): bool
     {
         return $this->status === InvoiceStatus::Draft;
+    }
+
+    /** What's still owed. */
+    public function balanceCents(): int
+    {
+        return $this->total_cents - $this->paid_cents;
+    }
+
+    /** Issued and not void: payments can be recorded against it. */
+    public function isOpenForPayment(): bool
+    {
+        return in_array($this->status, [InvoiceStatus::Sent, InvoiceStatus::PartiallyPaid, InvoiceStatus::Paid], true);
+    }
+
+    /**
+     * Re-add the payments and set the status from the result. The status is never
+     * set by hand: it always follows the money (nothing paid → sent, some → partially
+     * paid, all → paid).
+     */
+    public function refreshPaymentStatus(): void
+    {
+        $this->paid_cents = (int) $this->payments()->sum('amount_cents');
+        $this->status = match (true) {
+            $this->paid_cents === 0 => InvoiceStatus::Sent,
+            $this->paid_cents < $this->total_cents => InvoiceStatus::PartiallyPaid,
+            default => InvoiceStatus::Paid,
+        };
+        $this->save();
     }
 
     /** "INV-2026-0001", or "Draft" before it's issued. */
@@ -67,6 +96,12 @@ class Invoice extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(InvoiceLine::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** @return HasMany<Payment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('received_on')->orderBy('id');
     }
 
     /** @return BelongsTo<Matter, $this> */

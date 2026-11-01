@@ -413,12 +413,46 @@ export type Invoice = {
   expenses_cents: number;
   pass_through_cents: number;
   total_cents: number;
+  paid_cents: number;
+  balance_cents: number;
+  /** Days past the due date while unpaid (0 otherwise). */
+  days_overdue: number;
   notes: string | null;
   bill_to?: string;
   firm?: InvoiceFirm;
   void_reason: string | null;
   voided_at: string | null;
   lines?: InvoiceLine[];
+  payments?: Payment[];
+};
+
+export type PaymentMethod = "check" | "card" | "bank_transfer" | "cash" | "other";
+
+export type Payment = {
+  id: number;
+  received_on: string;
+  amount_cents: number;
+  method: PaymentMethod;
+  method_label: string;
+  reference: string | null;
+  note: string | null;
+  recorded_by: string | null;
+};
+
+export type AgingBucket = "current" | "1_30" | "31_60" | "61_90" | "90_plus";
+
+/** Shape of GET /api/receivables */
+export type Receivables = {
+  as_of: string;
+  total_cents: number;
+  buckets: { key: AgingBucket; label: string; balance_cents: number }[];
+  data: {
+    matter: { id: number; reference: string; title: string };
+    clients: string[];
+    balance_cents: number;
+    oldest_days_overdue: number;
+    invoices: { id: number; number: string; status: InvoiceStatus; issued_on: string; due_on: string; total_cents: number; balance_cents: number; days_overdue: number; bucket: AgingBucket }[];
+  }[];
 };
 
 /** Shape of GET /api/matters/{id}/billing */

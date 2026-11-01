@@ -255,7 +255,10 @@ function InvoiceList({ invoices }: { invoices: Invoice[] }) {
             <span className="font-mono text-xs">{invoice.label}</span>
             <span className={cn("rounded px-1.5 py-0.5 text-xs", STATUS_TONE[invoice.status])}>{invoice.status_label}</span>
             <span className="text-xs text-muted-foreground">{invoice.issued_on && formatDate(invoice.issued_on, shortDate)}</span>
-            <span className="ml-auto tabular-nums">{formatMoney(invoice.total_cents)}</span>
+            <span className="ml-auto tabular-nums">
+              {formatMoney(invoice.total_cents)}
+              {invoice.status === "partially_paid" && <span className="text-xs text-muted-foreground"> · {formatMoney(invoice.balance_cents)} owed</span>}
+            </span>
           </Link>
         </li>
       ))}
