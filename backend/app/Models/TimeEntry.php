@@ -33,6 +33,12 @@ class TimeEntry extends Model
         return BillableTime::amountCents($this->minutes, $this->rate_cents);
     }
 
+    /** On an invoice (draft or issued): locked until it's removed from the draft or the invoice is voided. */
+    public function isInvoiced(): bool
+    {
+        return $this->invoice_id !== null;
+    }
+
     /** People log their own time; whoever handles billing may correct anyone's. */
     public function isEditableBy(User $user): bool
     {
@@ -43,6 +49,12 @@ class TimeEntry extends Model
     public function matter(): BelongsTo
     {
         return $this->belongsTo(Matter::class);
+    }
+
+    /** @return BelongsTo<Invoice, $this> */
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class);
     }
 
     /** @return BelongsTo<User, $this> */

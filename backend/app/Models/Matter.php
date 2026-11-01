@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Actions\ApplyDeadlineRules;
+use App\Enums\InvoiceLineKind;
+use App\Enums\InvoiceStatus;
 use App\Enums\PayerType;
 use App\Enums\PracticeArea;
 use App\Models\Concerns\BelongsToFirm;
@@ -18,7 +20,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable([
-    'title', 'practice_area', 'payer_type', 'rate_tier_id', 'responsible_user_id',
+    'title', 'practice_area', 'payer_type', 'rate_tier_id', 'flat_fee_cents', 'responsible_user_id',
     'conflict_check_id', 'docket_number', 'description', 'opened_on',
 ])]
 class Matter extends Model
@@ -41,6 +43,7 @@ class Matter extends Model
         return [
             'practice_area' => PracticeArea::class,
             'payer_type' => PayerType::class,
+            'flat_fee_cents' => 'integer',
             'opened_on' => 'date:Y-m-d',
             'closed_on' => 'date:Y-m-d',
         ];
@@ -184,6 +187,50 @@ class Matter extends Model
         $tier = $this->rateTier ?? RateTier::firmDefault();
 
         return $tier?->hourly_rate_cents ?? 0;
+    }
+
+    /** @return HasMany<Expense, $this> */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    /**
+     * Why this matter can't have a client invoice, or null if it can.
+     * CPCS pays court-appointed work (a separate export, later); pro bono is never billed.
+     */
+    public function whyNotInvoiceable(): ?string
+    {
+        return match ($this->payer_type) {
+            PayerType::CourtAppointed => 'Court-appointed work is paid by CPCS, not the client, so it isn’t invoiced here.',
+            PayerType::ProBono => 'Pro bono matters are never invoiced.',
+            default => null,
+        };
+    }
+
+    /** How much of the flat fee is already on invoices (drafts and issued, not voided). */
+    public function flatFeeInvoicedCents(): int
+    {
+        return (int) InvoiceLine::query()
+            ->where('kind', InvoiceLineKind::FlatFee)
+            ->whereHas('invoice', fn (Builder $query) => $query->where('matter_id', $this->id)->where('status', '!=', InvoiceStatus::Void))
+            ->sum('amount_cents');
+    }
+
+    /** The part of the agreed flat fee not invoiced yet (0 if the matter has none). */
+    public function flatFeeRemainingCents(): int
+    {
+        if (! $this->payer_type->hasFlatFee() || $this->flat_fee_cents === null) {
+            return 0;
+        }
+
+        return max(0, $this->flat_fee_cents - $this->flatFeeInvoicedCents());
     }
 
     /** @return HasMany<MatterKeyDate, $this> */

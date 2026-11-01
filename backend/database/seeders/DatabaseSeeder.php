@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Actions\ApplyDeadlineRules;
+use App\Actions\CreateInvoiceDraft;
+use App\Actions\IssueInvoice;
 use App\Actions\MoveMatterToStage;
 use App\Enums\ParticipantRole;
 use App\Enums\PayerType;
@@ -11,6 +13,7 @@ use App\Enums\Role;
 use App\Enums\TriggerDate;
 use App\Models\Contact;
 use App\Models\Event;
+use App\Models\Expense;
 use App\Models\Firm;
 use App\Models\Matter;
 use App\Models\MatterKeyDate;
@@ -21,6 +24,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\BusinessDate;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -176,6 +180,31 @@ class DatabaseSeeder extends Seeder
         $this->time($commitment, $lawyer, 1, 90, 'Met client at Harborview; reviewed hospital record', $cpcs);
         $this->time($okafor, $lawyer, 3, 42, 'Call with Grace about the inventory', $standard);
         $this->time($plan, $lawyer, 130, 60, 'Signing meeting', $standard, billable: false);
+
+        // Billing: the letterhead, costs on the Okafor estate, and one sent invoice (the estate plan's flat fee).
+        $firm->forceFill([
+            'invoice_address' => "100 Example Street, Suite 2\nQuincy, MA 02169",
+            'invoice_email' => 'billing@demo.test',
+            'invoice_phone' => '617-555-0100',
+            'invoice_footer' => 'Payment is due within 30 days. Thank you.',
+        ])->save();
+        $this->expense($okafor, 4, 'Probate filing fee (demo amount)', 37500, passThrough: true);
+        $this->expense($okafor, 2, 'Newspaper notice of appointment (demo amount)', 9550, passThrough: true);
+        $this->expense($okafor, 2, 'Certified copies of death certificate', 2400);
+
+        $plan->forceFill(['flat_fee_cents' => 250000])->save();
+        $owner = User::where('email', 'owner@demo.test')->first();
+        Auth::setUser($owner); // the invoice actions run as someone, like a real request
+        app(IssueInvoice::class)->handle(app(CreateInvoiceDraft::class)->handle($plan, $owner), $owner);
+        Auth::forgetUser();
+    }
+
+    private function expense(Matter $matter, int $daysAgo, string $description, int $cents, bool $passThrough = false): void
+    {
+        $expense = new Expense(['incurred_on' => BusinessDate::now()->subDays($daysAgo)->toDateString(), 'description' => $description, 'amount_cents' => $cents, 'pass_through' => $passThrough]);
+        $expense->matter_id = $matter->id;
+        $expense->firm_id = $matter->firm_id;
+        $expense->save();
     }
 
     private function rateTier(int $firmId, string $name, int $cents, bool $default = false): RateTier

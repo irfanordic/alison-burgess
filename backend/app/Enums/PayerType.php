@@ -31,6 +31,12 @@ enum PayerType: string
         return ! in_array($this, [self::PrivateFlatFee, self::ProBono], true);
     }
 
+    /** Matters billed (at least partly) as one agreed price. */
+    public function hasFlatFee(): bool
+    {
+        return in_array($this, [self::PrivateFlatFee, self::PrivateFlatFeeHourly], true);
+    }
+
     /** Pro bono work is logged and reported, but can never be billed. */
     public function allowsBillableTime(): bool
     {

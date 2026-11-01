@@ -93,6 +93,14 @@ function Row({ entry, today, canSeeBilling, show, payer, onChanged, onDeleted }:
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {!entry.billable && <Badge variant="secondary">Not billable</Badge>}
+        {entry.billed &&
+          (entry.invoice ? (
+            <Link href={`/invoices/${entry.invoice.id}`} title="Billed time is locked until it's taken off the draft or the invoice is voided">
+              <Badge variant="outline">{entry.invoice.status === "draft" ? "On draft invoice" : `Billed · ${entry.invoice.label}`}</Badge>
+            </Link>
+          ) : (
+            <Badge variant="outline">Billed</Badge>
+          ))}
         {canSeeBilling && entry.billable && entry.amount_cents !== undefined && <span className="tabular-nums">{formatMoney(entry.amount_cents)}</span>}
         {entry.can_edit && (
           <>

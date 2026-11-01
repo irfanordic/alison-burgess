@@ -40,7 +40,14 @@ class TimeEntryResource extends JsonResource
             'billable' => $this->billable,
             'rate_cents' => $this->when($seesBilling, $this->rate_cents),
             'amount_cents' => $this->when($seesBilling, fn () => $this->amountCents()),
-            'can_edit' => $this->isEditableBy($user),
+            // Billed time is locked until it's taken off the draft or the invoice is voided.
+            'invoice' => $this->when($seesBilling && $this->isInvoiced(), fn () => [
+                'id' => $this->invoice_id,
+                'label' => $this->invoice?->label(),
+                'status' => $this->invoice?->status->value,
+            ]),
+            'billed' => $this->isInvoiced(),
+            'can_edit' => $this->isEditableBy($user) && ! $this->isInvoiced(),
         ];
     }
 }

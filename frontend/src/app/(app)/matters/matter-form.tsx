@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import { PAYER_TYPES, PRACTICE_AREAS, selectClass } from "@/lib/matters";
-import { formatMoney } from "@/lib/time";
+import { centsToInput, formatMoney, parseMoney } from "@/lib/time";
 import type { Contact, Matter, RateTier } from "@/lib/types";
 import { Spinner } from "@/components/loading/spinner";
 
@@ -46,12 +46,20 @@ export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Prop
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    // The box is in dollars; the API wants cents (and doesn't know a "flat_fee" field).
+    const { flat_fee: flatFeeText = "", ...fields } = form;
+    const flatFee = flatFeeText ? parseMoney(flatFeeText) : null;
+    if (rateTiers && flatFeeText && flatFee === null) {
+      setErrors({ flat_fee_cents: ["Enter the fee like 2500 or 2500.50."] });
+      return;
+    }
     const body = {
-      ...form,
-      responsible_user_id: form.responsible_user_id || null,
-      conflict_check_id: form.conflict_check_id || null,
-      opened_on: form.opened_on || null,
-      ...(rateTiers ? { rate_tier_id: form.rate_tier_id ? Number(form.rate_tier_id) : null } : {}),
+      ...fields,
+      responsible_user_id: fields.responsible_user_id || null,
+      conflict_check_id: fields.conflict_check_id || null,
+      opened_on: fields.opened_on || null,
+      ...(rateTiers ? { rate_tier_id: fields.rate_tier_id ? Number(fields.rate_tier_id) : null } : {}),
+      ...(rateTiers ? { flat_fee_cents: flatFee } : {}),
       ...(matter ? {} : { client_contact_id: client?.id ?? null }),
     };
 
@@ -109,6 +117,16 @@ export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Prop
               <option value={matter.rate_tier.id}>{matter.rate_tier.name} (archived)</option>
             )}
           </Select>
+        )}
+        {rateTiers && (
+          <Field
+            label="Flat fee ($, for flat-fee matters)"
+            name="flat_fee"
+            inputMode="decimal"
+            placeholder="2500"
+            defaultValue={matter?.flat_fee_cents != null ? centsToInput(matter.flat_fee_cents) : ""}
+            error={errors.flat_fee_cents}
+          />
         )}
         <Select id="responsible_user_id" label="Responsible lawyer" defaultValue={matter?.responsible_user?.id ?? ""} error={errors.responsible_user_id}>
           <option value="">— Not assigned —</option>

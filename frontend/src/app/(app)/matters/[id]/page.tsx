@@ -8,7 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
-import type { Matter, MatterDeadlines, MatterDocument, MatterEvent, MatterTime, RunningTimer, Stage, Task, Team } from "@/lib/types";
+import { formatMoney } from "@/lib/time";
+import type { Matter, MatterBilling, MatterDeadlines, MatterDocument, MatterEvent, MatterTime, RunningTimer, Stage, Task, Team } from "@/lib/types";
+import { BillingPanel } from "./billing-panel";
 import { CloseMatterForm } from "./close-matter-form";
 import { DeadlinesPanel } from "./deadlines-panel";
 import { DocumentsPanel } from "./documents-panel";
@@ -35,7 +37,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
 
-  const [{ status, data }, stages, deadlines, tasks, events, documents, time, timer, team, me] = await Promise.all([
+  const [{ status, data }, stages, deadlines, tasks, events, documents, time, timer, billing, team, me] = await Promise.all([
     backendGet<{ data: Matter }>(`/api/matters/${id}`),
     backendGet<{ data: Stage[] }>("/api/stages"),
     backendGet<MatterDeadlines>(`/api/matters/${id}/deadlines`),
@@ -44,6 +46,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
     backendGet<{ data: MatterDocument[]; folders: string[] }>(`/api/matters/${id}/documents`),
     backendGet<MatterTime>(`/api/matters/${id}/time-entries`),
     backendGet<{ data: RunningTimer | null }>("/api/timer"),
+    backendGet<MatterBilling>(`/api/matters/${id}/billing`), // 403 for paralegals: then no Billing card
     backendGet<Team>("/api/members"),
     getCurrentUser(),
   ]);
@@ -58,6 +61,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
     ["Practice area", matter.practice_area_label],
     ["Who pays", matter.payer_type_label],
     ...(canSeeBilling ? ([["Rate tier", matter.rate_tier ? matter.rate_tier.name : "Firm default"]] as [string, React.ReactNode][]) : []),
+    ...(canSeeBilling && matter.flat_fee_cents != null ? ([["Flat fee", formatMoney(matter.flat_fee_cents)]] as [string, React.ReactNode][]) : []),
     ["Responsible", matter.responsible_user?.name ?? "Not assigned"],
     ["Opened", dateFormat.format(new Date(matter.opened_on))],
     ["Docket number", matter.docket_number ?? "—"],
@@ -156,6 +160,17 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
               />
             </CardContent>
           </Card>
+
+          {canSeeBilling && billing.status === 200 && billing.data && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Billing</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <BillingPanel key={JSON.stringify(billing.data)} matterId={matter.id} payer={matter.payer_type} initial={billing.data} />
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
