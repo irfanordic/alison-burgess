@@ -27,6 +27,7 @@ class MatterResource extends JsonResource
             'practice_area_label' => $this->practice_area->label(),
             'payer_type' => $this->payer_type->value,
             'payer_type_label' => $this->payer_type->label(),
+            'flat_fee_cents' => $this->when((bool) $request->user()?->can('view-billing'), $this->flat_fee_cents),
             // Which rates apply is billing information.
             'rate_tier' => $this->when(
                 $request->user()?->can('view-billing') && $this->relationLoaded('rateTier'),

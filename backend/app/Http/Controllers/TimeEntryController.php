@@ -30,7 +30,7 @@ class TimeEntryController extends Controller
     public function forMatter(Request $request, Matter $matter): JsonResponse
     {
         $entries = $matter->timeEntries()
-            ->with('user:id,name')
+            ->with(['user:id,name', 'invoice:id,number,status'])
             ->orderByDesc('worked_on')
             ->orderByDesc('id')
             ->get();
@@ -63,7 +63,7 @@ class TimeEntryController extends Controller
         }
 
         $entries = TimeEntry::query()
-            ->with(['matter:id,reference,title,payer_type', 'user:id,name'])
+            ->with(['matter:id,reference,title,payer_type', 'user:id,name', 'invoice:id,number,status'])
             ->where('user_id', $request->integer('user_id', $request->user()->id))
             ->whereBetween('worked_on', [$from->toDateString(), $to->toDateString()])
             ->orderByDesc('worked_on')
@@ -104,8 +104,12 @@ class TimeEntryController extends Controller
     }
 
     /** PUT /api/time-entries/{timeEntry} — correct an entry (your own, or anyone's if you handle billing). */
-    public function update(TimeEntryRequest $request, TimeEntry $timeEntry): TimeEntryResource
+    public function update(TimeEntryRequest $request, TimeEntry $timeEntry): TimeEntryResource|JsonResponse
     {
+        if ($response = $this->lockedResponse($timeEntry)) {
+            return $response;
+        }
+
         $data = $request->validated();
         $matter = $request->matter();
 
@@ -148,6 +152,9 @@ class TimeEntryController extends Controller
     public function destroy(Request $request, TimeEntry $timeEntry): JsonResponse
     {
         abort_unless($timeEntry->isEditableBy($request->user()), 403);
+        if ($response = $this->lockedResponse($timeEntry)) {
+            return $response;
+        }
 
         DB::transaction(function () use ($timeEntry) {
             $timeEntry->delete();
@@ -155,5 +162,15 @@ class TimeEntryController extends Controller
         });
 
         return response()->json(null, 204);
+    }
+
+    /** Time on an invoice can't change, or the invoice would no longer match the work behind it. */
+    private function lockedResponse(TimeEntry $entry): ?JsonResponse
+    {
+        if (! $entry->isInvoiced()) {
+            return null;
+        }
+
+        return response()->json(['message' => "This time is on invoice {$entry->invoice->label()}. Remove it from the draft, or void the invoice, to change it."], 409);
     }
 }

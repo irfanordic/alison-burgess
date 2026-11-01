@@ -146,6 +146,8 @@ export type Matter = {
   payer_type_label: string;
   /** Only sent to people who can see billing. */
   rate_tier?: { id: number; name: string; hourly_rate_cents: number } | null;
+  /** Only sent to people who can see billing. */
+  flat_fee_cents?: number | null;
   status: "open" | "closed";
   stage_id: number | null;
   stage?: { id: number; name: string } | null;
@@ -326,6 +328,9 @@ export type TimeEntry = {
   billable: boolean;
   rate_cents?: number;
   amount_cents?: number;
+  /** On an invoice (draft or sent): locked. `invoice` details only for billing people. */
+  billed?: boolean;
+  invoice?: InvoiceTag;
   can_edit: boolean;
 };
 
@@ -361,4 +366,78 @@ export type RateSettings = {
   data: RateTier[];
   rounding: TimeRounding;
   rounding_options: { value: TimeRounding; label: string }[];
+};
+
+export type InvoiceStatus = "draft" | "sent" | "partially_paid" | "paid" | "void";
+
+/** Which invoice something is billed on. */
+export type InvoiceTag = { id: number; label: string; status: InvoiceStatus };
+
+export type Expense = {
+  id: number;
+  matter_id: number;
+  incurred_on: string;
+  description: string;
+  amount_cents: number;
+  pass_through: boolean;
+  billable: boolean;
+  invoice?: InvoiceTag | null;
+  can_edit: boolean;
+};
+
+export type InvoiceLine = {
+  id: number;
+  kind: "flat_fee" | "time" | "expense" | "pass_through";
+  section: "fees" | "expenses" | "pass_through";
+  date: string | null;
+  description: string;
+  timekeeper: string | null;
+  hours: string | null;
+  rate_cents: number | null;
+  amount_cents: number;
+};
+
+export type InvoiceFirm = { name: string; address: string | null; email: string | null; phone: string | null; footer: string | null };
+
+/** Shape of an invoice from /api/invoices (lines, bill_to and firm only on the single-invoice endpoints). */
+export type Invoice = {
+  id: number;
+  label: string;
+  number: string | null;
+  status: InvoiceStatus;
+  status_label: string;
+  matter?: { id: number; reference: string; title: string };
+  issued_on: string | null;
+  due_on: string | null;
+  fees_cents: number;
+  expenses_cents: number;
+  pass_through_cents: number;
+  total_cents: number;
+  notes: string | null;
+  bill_to?: string;
+  firm?: InvoiceFirm;
+  void_reason: string | null;
+  voided_at: string | null;
+  lines?: InvoiceLine[];
+};
+
+/** Shape of GET /api/matters/{id}/billing */
+export type MatterBilling = {
+  can_invoice: boolean;
+  why_not: string | null;
+  unbilled_time: TimeTotals & { count: number };
+  flat_fee: { total_cents: number | null; invoiced_cents: number; remaining_cents: number } | null;
+  expenses: Expense[];
+  invoices: Invoice[];
+  today: string;
+};
+
+/** Shape of GET /api/settings/invoices */
+export type InvoiceSettings = {
+  name: string;
+  invoice_address: string | null;
+  invoice_email: string | null;
+  invoice_phone: string | null;
+  invoice_footer: string | null;
+  invoice_due_days: number;
 };

@@ -47,6 +47,8 @@ class MatterRequest extends FormRequest
                     ->whereNull('archived_at')
                     ->orWhere('id', $this->route('matter')?->rate_tier_id)),
             ],
+            // The agreed flat fee, in cents. Billing information, like the tier.
+            'flat_fee_cents' => [Rule::when(! $this->user()->can('view-billing'), ['missing']), 'nullable', 'integer', 'min:0', 'max:100000000'],
             'responsible_user_id' => [
                 'nullable', 'integer',
                 Rule::exists('memberships', 'user_id')->where('firm_id', $firmId),
@@ -74,6 +76,7 @@ class MatterRequest extends FormRequest
             'responsible_user_id.exists' => 'The responsible person must be a member of your firm.',
             'rate_tier_id.exists' => 'Choose one of your firm’s rate tiers.',
             'rate_tier_id.missing' => 'Only people who handle billing can set the rate tier.',
+            'flat_fee_cents.missing' => 'Only people who handle billing can set the flat fee.',
         ];
     }
 
