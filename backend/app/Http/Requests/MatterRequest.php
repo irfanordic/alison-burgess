@@ -38,6 +38,15 @@ class MatterRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'practice_area' => ['required', Rule::enum(PracticeArea::class)],
             'payer_type' => ['required', Rule::enum(PayerType::class)],
+            // Billing information: only people who can see billing may send it at all
+            // ("missing", not "prohibited": prohibited still lets an empty value clear the tier).
+            // An archived tier can stay on a matter that already has it, but can't be newly picked.
+            'rate_tier_id' => [
+                Rule::when(! $this->user()->can('view-billing'), ['missing']), 'nullable', 'integer',
+                Rule::exists('rate_tiers', 'id')->where('firm_id', $firmId)->where(fn ($query) => $query
+                    ->whereNull('archived_at')
+                    ->orWhere('id', $this->route('matter')?->rate_tier_id)),
+            ],
             'responsible_user_id' => [
                 'nullable', 'integer',
                 Rule::exists('memberships', 'user_id')->where('firm_id', $firmId),
@@ -63,6 +72,8 @@ class MatterRequest extends FormRequest
             'client_contact_id.required' => 'Choose the client for this matter.',
             'client_contact_id.exists' => 'Choose a client from your contacts.',
             'responsible_user_id.exists' => 'The responsible person must be a member of your firm.',
+            'rate_tier_id.exists' => 'Choose one of your firm’s rate tiers.',
+            'rate_tier_id.missing' => 'Only people who handle billing can set the rate tier.',
         ];
     }
 

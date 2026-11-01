@@ -112,7 +112,7 @@ export type ConflictCheck = {
 };
 
 export type PracticeArea = "estate_planning" | "probate" | "guardianship" | "mental_health" | "other";
-export type PayerType = "private_flat_fee" | "private_hourly" | "court_appointed";
+export type PayerType = "private_flat_fee" | "private_hourly" | "private_flat_fee_hourly" | "court_appointed" | "pro_bono";
 export type ParticipantRole =
   | "client"
   | "respondent"
@@ -144,6 +144,8 @@ export type Matter = {
   practice_area_label: string;
   payer_type: PayerType;
   payer_type_label: string;
+  /** Only sent to people who can see billing. */
+  rate_tier?: { id: number; name: string; hourly_rate_cents: number } | null;
   status: "open" | "closed";
   stage_id: number | null;
   stage?: { id: number; name: string } | null;
@@ -309,4 +311,54 @@ export type MatterDocument = {
   folder: string | null;
   archived: boolean;
   versions: DocumentVersion[];
+};
+
+/** A time entry. Rates and amounts are only sent to people who can see billing. */
+export type TimeEntry = {
+  id: number;
+  matter_id: number;
+  matter?: { id: number; reference: string; title: string; payer_type: PayerType };
+  user?: { id: number; name: string };
+  worked_on: string;
+  minutes: number;
+  hours: string;
+  description: string;
+  billable: boolean;
+  rate_cents?: number;
+  amount_cents?: number;
+  can_edit: boolean;
+};
+
+export type TimeTotals = {
+  minutes: number;
+  hours: string;
+  billable_minutes: number;
+  billable_hours: string;
+  billable_amount_cents?: number;
+};
+
+/** Shape of GET /api/matters/{id}/time-entries */
+export type MatterTime = { data: TimeEntry[]; totals: TimeTotals; today: string };
+
+/** Shape of GET /api/time-entries */
+export type TimeSheet = MatterTime & { from: string; to: string };
+
+/** Shape of GET /api/timer → data */
+export type RunningTimer = {
+  id: number;
+  matter: { id: number; reference: string; title: string };
+  description: string | null;
+  started_at: string;
+  elapsed_seconds: number;
+};
+
+export type RateTier = { id: number; name: string; hourly_rate_cents: number; is_default: boolean };
+
+export type TimeRounding = "up" | "nearest" | "down";
+
+/** Shape of GET /api/rate-tiers */
+export type RateSettings = {
+  data: RateTier[];
+  rounding: TimeRounding;
+  rounding_options: { value: TimeRounding; label: string }[];
 };

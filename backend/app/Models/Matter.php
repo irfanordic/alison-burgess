@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable([
-    'title', 'practice_area', 'payer_type', 'responsible_user_id',
+    'title', 'practice_area', 'payer_type', 'rate_tier_id', 'responsible_user_id',
     'conflict_check_id', 'docket_number', 'description', 'opened_on',
 ])]
 class Matter extends Model
@@ -161,6 +161,29 @@ class Matter extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /** @return HasMany<TimeEntry, $this> */
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TimeEntry::class);
+    }
+
+    /** @return BelongsTo<RateTier, $this> */
+    public function rateTier(): BelongsTo
+    {
+        return $this->belongsTo(RateTier::class);
+    }
+
+    /**
+     * The hourly rate new time on this matter starts with: the matter's tier,
+     * else the firm's default tier, else 0 (no rates set up yet).
+     */
+    public function defaultRateCents(): int
+    {
+        $tier = $this->rateTier ?? RateTier::firmDefault();
+
+        return $tier?->hourly_rate_cents ?? 0;
     }
 
     /** @return HasMany<MatterKeyDate, $this> */

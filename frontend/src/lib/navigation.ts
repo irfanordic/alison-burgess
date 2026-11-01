@@ -1,4 +1,5 @@
 import {
+  BadgeDollarSign,
   BellRing,
   CalendarDays,
   Clock,
@@ -38,7 +39,7 @@ export const NAVIGATION: NavSection[] = [
       { href: "/contacts", label: "Contacts", icon: UsersRound },
       { href: "/conflicts", label: "Conflict checks", icon: ScanSearch },
       { href: "/calendar", label: "Calendar", icon: CalendarDays },
-      { href: "/time", label: "Time", icon: Clock, soon: true },
+      { href: "/time", label: "Time", icon: Clock },
       { href: "/billing", label: "Billing", icon: Receipt, ability: "view-billing", soon: true },
     ],
   },
@@ -48,6 +49,7 @@ export const NAVIGATION: NavSection[] = [
       { href: "/settings/members", label: "Team", icon: Users },
       { href: "/settings/pipelines", label: "Pipelines", icon: Workflow, ability: "manage-pipelines" },
       { href: "/settings/reminders", label: "Reminders", icon: BellRing },
+      { href: "/settings/rates", label: "Rates", icon: BadgeDollarSign, ability: "view-billing" },
       { href: "/settings/security", label: "Security", icon: ShieldCheck },
       { href: "/settings/audit-log", label: "Audit log", icon: ScrollText, ability: "view-audit-log" },
     ],

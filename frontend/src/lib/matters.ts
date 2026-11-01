@@ -13,8 +13,19 @@ export const PRACTICE_AREAS: { value: PracticeArea; label: string }[] = [
 export const PAYER_TYPES: { value: PayerType; label: string }[] = [
   { value: "private_flat_fee", label: "Private — flat fee" },
   { value: "private_hourly", label: "Private — hourly" },
+  { value: "private_flat_fee_hourly", label: "Private — flat fee + hourly" },
   { value: "court_appointed", label: "Court-appointed (CPCS)" },
+  { value: "pro_bono", label: "Pro bono" },
 ];
+
+/** Mirrors PayerType::defaultsToBillable() / allowsBillableTime() — the API enforces them. */
+export function billableByDefault(payer: PayerType): boolean {
+  return payer !== "private_flat_fee" && payer !== "pro_bono";
+}
+
+export function allowsBillableTime(payer: PayerType): boolean {
+  return payer !== "pro_bono";
+}
 
 export const PARTICIPANT_ROLES: { value: ParticipantRole; label: string }[] = [
   { value: "client", label: "Client" },
