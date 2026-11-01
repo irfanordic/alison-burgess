@@ -34,6 +34,31 @@ We **measured** before choosing a threshold:
 
 **Precision vs. recall** — a search can miss real matches (false negatives) or show extra ones (false positives). For conflicts, a miss can cost a lawyer their license; an extra row costs seconds. So we tune for **recall**.
 
+## 🔦 Syntax spotlight: raw SQL with `?` bindings (`selectRaw`)
+
+**What it is.** When Eloquent's normal methods aren't enough (here: Postgres's `word_similarity()` function), you write a piece of SQL yourself. The values still go in safely, as **bindings**.
+
+```php
+// app/Actions/SearchForConflicts.php
+Contact::query()
+    ->selectRaw('word_similarity(?, display_name) as name_score', [$name])
+    ->selectRaw('lower(email) = ? as email_match', [$email]);
+```
+
+**How it works.** Each `?` is a placeholder. The array after it holds the values, in order. The SQL text and the values travel to the database **separately**, so a value can never be read as SQL.
+
+**Without bindings (never do this):**
+```php
+->selectRaw("word_similarity('$name', display_name)")   // ❌
+```
+A client named *O'Brien* would break the query (the `'` ends the string early), and someone typing `x') or 1=1 --` could change what the query does. That's **SQL injection**, one of the oldest and most damaging web bugs.
+
+**Rules of thumb:**
+- Normal builder methods (`where('email', $email)`) bind for you. Only the `…Raw` methods need you to use `?` yourself.
+- Bindings work for **values** only, never for column or table names. If a column name comes from the user, check it against an allow-list.
+
+**Close relatives:** `whereRaw('… ?', [$v])`, `orderByRaw(...)`, `DB::select('select … where id = ?', [$id])`, and named placeholders like `:name` with `['name' => $v]`.
+
 ## Bugs from this session
 1. **`? IS NOT NULL` with a null parameter** → Postgres: "could not determine data type of parameter". A bare `NULL` has no type. Fix: decide in PHP which SQL to send.
 2. **Hydration mismatch from a module-level counter.** `let nextKey = 1` at the top of a file lives as long as the server process, so it kept counting across *all* requests while each browser started at 1. Server HTML said `name-2`, the browser expected `name-1`. Fix: `useId()` + `useRef()` inside the component. **Rule: no mutable module-level state in server-rendered code** — it's shared between requests (and users).

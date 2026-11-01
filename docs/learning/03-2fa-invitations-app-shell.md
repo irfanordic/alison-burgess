@@ -48,6 +48,35 @@ A **state machine** on screen: `off → (confirm password) → scan QR → enter
 
 ---
 
+## 🔦 Syntax spotlight: route middleware (`auth:sanctum`, `throttle:20,1`)
+
+**What it is.** **Middleware** is code that runs *before* (and sometimes after) your controller, on every request to the routes it's attached to. Think of layers of an onion: the request has to get through each layer to reach the controller in the middle.
+
+```php
+// routes/api.php
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', MeController::class);
+    Route::post('/invitations', [InvitationController::class, 'store']);
+    // …every logged-in route
+});
+
+// Public invitation links: no login, but slowed down against guessing.
+Route::middleware('throttle:20,1')->group(function () {
+    Route::get('/invitations/{token}', [PublicInvitationController::class, 'show']);
+});
+```
+
+**How to read it.** The text before `:` is the middleware's name, and what comes after are its **parameters**, separated by commas:
+- `auth:sanctum` means "the `auth` middleware, using the `sanctum` guard". No valid session cookie or token gets **401**, and the controller never runs.
+- `throttle:20,1` means "at most 20 requests per 1 minute" (per user, or per IP address for visitors). Request 21 gets **429 Too Many Requests**.
+
+**Without it:** every controller would need to start with "is anyone logged in?", and the first one somebody forgets becomes a data leak. Putting the check on a whole *group* of routes means a new route inside the group is protected automatically.
+
+**Close relatives:**
+- `signed:relative`: the link's signature is the permission (lesson 14).
+- **Global middleware** runs on *every* request. For example `ConvertEmptyStringsToNull` (lesson 05) is part of Laravel's default stack. `bootstrap/app.php` is where we adjust that stack (e.g. `statefulApi()` for Sanctum's cookie login).
+- `php artisan route:list -v` shows which middleware protects each route. That's a good thing to check when reviewing a PR.
+
 ## Part 3 — Your turn: revoke a pending invitation
 
 **Goal:** an owner can cancel a pending invitation from the Team page. The link must stop working immediately.

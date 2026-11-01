@@ -54,6 +54,31 @@ Installed with `composer require laravel/boost --dev` + `php artisan boost:insta
 
 It's a `--dev` dependency: installed locally and in CI, never needed in production.
 
+## 🔦 Syntax spotlight: `uses:` vs `run:` in a GitHub Actions step
+
+**What it is.** Every step in a workflow file (`.github/workflows/*.yml`) does one of two things: run someone else's packaged step, or run a shell command.
+
+```yaml
+steps:
+  - uses: actions/checkout@v5            # a packaged step (an "action"): download our code
+  - uses: shivammathur/setup-php@v2      # another action: install PHP…
+    with:
+      php-version: "8.5"                 # …with these inputs
+  - name: Run tests
+    run: php artisan test                # a plain shell command on the CI machine
+  - run: |                               # "|" = several lines, run one after another
+      cp .env.example .env
+      php artisan key:generate
+```
+
+**How it works.**
+- `uses: owner/repo@version` downloads an action from GitHub and runs it. `with:` passes its inputs. `@v5` pins a version, so an update by the author can't change our build overnight. (The strictest teams pin to a full commit ID, because a tag can be moved.)
+- `run:` is a command, exactly as you'd type it in a terminal. If it exits with an error (any exit code except 0), the step fails, the job turns red, and the PR shows ❌.
+
+**Without pinning:** `uses: actions/checkout@main` would run whatever code is on that branch today. That's a **supply-chain** risk: if the action's author is hacked, your CI runs the attacker's code with access to your repository.
+
+**Close relatives:** `on:` (when the workflow runs: `push`, `pull_request`), `jobs:` (groups of steps, each on a fresh machine), `services:` (extra containers, like our Postgres for tests), `env:` (environment variables), `if:` (run a step only sometimes).
+
 ## Interview questions this lesson prepares you for
 
 - *What's the difference between CI and CD?* — CI runs checks on every change; **CD** (continuous delivery/deployment) automatically ships passing changes to staging or production. We have CI; CD comes when we deploy.

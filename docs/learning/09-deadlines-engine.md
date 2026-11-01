@@ -69,6 +69,29 @@ Moving a matter Appointment → Accounting → Appointment must not create the "
 1. `createOrFirst` tries to insert, and if the row already exists it returns that row.
 2. A **unique index** on `(matter_id, deadline_rule_id)` is the last line of defense (the same "lock + unique constraint" idea as matter numbers).
 
+## 🔦 Syntax spotlight: `CarbonImmutable` (date maths without surprises)
+
+**What it is.** Carbon is PHP's go-to date library (Laravel's `now()` returns one). `CarbonImmutable` is the version whose dates **never change in place**: every change gives you a *new* date.
+
+```php
+// app/Support/DeadlineCalculator.php
+$date = CarbonImmutable::createFromFormat('!Y-m-d', $triggerDate);  // "!" = no time part, midnight
+$date = $date->addDays($offsetDays);   // assign the result: the old $date is untouched
+```
+
+**The bug it prevents.** With the ordinary (mutable) `Carbon`:
+```php
+$filed = Carbon::parse('2026-11-02');
+$hearing = $filed->addDays(5);   // ❌ changes $filed too! Both are now Nov 7
+```
+`$hearing` and `$filed` are the *same object*, and `addDays` moved it. In a deadline engine that means a trigger date silently shifting while you compute something else from it. With `CarbonImmutable`, `$filed` stays Nov 2 and `addDays` returns a new object.
+
+**Rule:** with immutable dates, always **assign the result** (`$date = $date->addDays(1)`). Calling `$date->addDays(1);` on its own line does nothing useful.
+
+**Handy methods:** `addDays()`, `subDays()`, `startOfWeek()`, `isWeekend()`, `diffInDays($other, false)` (`false` keeps the sign, so overdue dates come out negative), `toDateString()` (`"2026-11-02"`), `setTimezone('America/New_York')`.
+
+**In tests:** `$this->travelTo('2026-11-04 15:00:00')` freezes "now", so date logic gives the same answer every day the tests run.
+
 ## ⚠️ Before this ships to the design partner
 PRD §13 lists open questions 3 and 4, which block shipping (not building):
 - **Every starter rule is unverified.** The UI shows "Rule not yet verified" on each deadline. A Massachusetts lawyer must check each one against the current statute or rule. Recommitment (14 days: calendar or business?) is flagged in its own citation.
