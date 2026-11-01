@@ -6,7 +6,10 @@ use App\Actions\IssueInvoice;
 use App\Enums\InvoiceLineKind;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\Payment;
+use App\Support\Aging;
 use App\Support\BillableTime;
+use App\Support\BusinessDate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -47,12 +50,27 @@ class InvoiceResource extends JsonResource
             'expenses_cents' => $this->expenses_cents,
             'pass_through_cents' => $this->pass_through_cents,
             'total_cents' => $this->total_cents,
+            'paid_cents' => $this->paid_cents,
+            'balance_cents' => $this->balanceCents(),
+            'days_overdue' => in_array($this->status->value, ['sent', 'partially_paid'], true)
+                ? Aging::daysOverdue($this->due_on?->format('Y-m-d'), BusinessDate::today())
+                : 0,
             'notes' => $this->notes,
             // A draft shows who it *would* be addressed to today; an issued one shows its frozen copy.
             'bill_to' => $this->when($this->relationLoaded('lines'), fn () => $this->bill_to ?? IssueInvoice::billTo($this->resource)),
             'firm' => $this->when($this->relationLoaded('lines'), $firm),
             'void_reason' => $this->void_reason,
             'voided_at' => $this->voided_at?->toIso8601String(),
+            'payments' => $this->whenLoaded('payments', fn () => $this->payments->map(fn (Payment $payment) => [
+                'id' => $payment->id,
+                'received_on' => $payment->received_on->format('Y-m-d'),
+                'amount_cents' => $payment->amount_cents,
+                'method' => $payment->method->value,
+                'method_label' => $payment->method->label(),
+                'reference' => $payment->reference,
+                'note' => $payment->note,
+                'recorded_by' => $payment->recorder?->name,
+            ])),
             'lines' => $this->whenLoaded('lines', fn () => $this->lines->map(fn (InvoiceLine $line) => [
                 'id' => $line->id,
                 'kind' => $line->kind->value,

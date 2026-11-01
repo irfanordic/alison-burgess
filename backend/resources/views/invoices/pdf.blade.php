@@ -115,7 +115,15 @@
         @if ($invoice['fees_cents'])<tr><td>Legal fees</td><td class="right">{{ Money::format($invoice['fees_cents']) }}</td></tr>@endif
         @if ($invoice['expenses_cents'])<tr><td>Expenses</td><td class="right">{{ Money::format($invoice['expenses_cents']) }}</td></tr>@endif
         @if ($invoice['pass_through_cents'])<tr><td>Pass-through costs</td><td class="right">{{ Money::format($invoice['pass_through_cents']) }}</td></tr>@endif
-        <tr class="grand"><td>Total due</td><td class="right">{{ Money::format($invoice['total_cents']) }}</td></tr>
+        @if ($invoice['paid_cents'] > 0)
+            <tr class="grand"><td>Total</td><td class="right">{{ Money::format($invoice['total_cents']) }}</td></tr>
+            @foreach ($invoice['payments'] ?? [] as $payment)
+                <tr><td>Payment received {{ $date($payment['received_on']) }} ({{ $payment['method_label'] }})</td><td class="right">−{{ Money::format($payment['amount_cents']) }}</td></tr>
+            @endforeach
+            <tr class="grand"><td>{{ $invoice['balance_cents'] === 0 ? 'Paid in full' : 'Balance due' }}</td><td class="right">{{ Money::format($invoice['balance_cents']) }}</td></tr>
+        @else
+            <tr class="grand"><td>Total due</td><td class="right">{{ Money::format($invoice['total_cents']) }}</td></tr>
+        @endif
     </table>
 
     @if ($invoice['notes'])

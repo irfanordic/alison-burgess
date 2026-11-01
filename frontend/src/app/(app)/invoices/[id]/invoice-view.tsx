@@ -12,11 +12,13 @@ import { send } from "@/lib/client-api";
 import { formatDate, longDate, shortDate } from "@/lib/dates";
 import { STATUS_TONE, linesBySection } from "@/lib/invoices";
 import { formatMoney } from "@/lib/time";
+import { overdueText } from "@/lib/invoices";
 import type { Invoice } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { PaymentsPanel } from "./payments-panel";
 
 /** The invoice as the client will see it, plus what can be done with it in its current status. */
-export function InvoiceView({ initial }: { initial: Invoice }) {
+export function InvoiceView({ initial, today }: { initial: Invoice; today: string }) {
   const router = useRouter();
   const [invoice, setInvoice] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +53,7 @@ export function InvoiceView({ initial }: { initial: Invoice }) {
           {invoice.number ?? "Draft invoice"}
           <span className={cn("rounded px-2 py-0.5 text-sm font-normal", STATUS_TONE[invoice.status])}>{invoice.status_label}</span>
         </h1>
+        {invoice.days_overdue > 0 && <p className="text-sm text-destructive">{overdueText(invoice.days_overdue)}</p>}
       </div>
 
       <FormError message={error} />
@@ -69,6 +72,16 @@ export function InvoiceView({ initial }: { initial: Invoice }) {
 
       {isDraft && <IssueForm invoice={invoice} onIssued={setInvoice} />}
       {invoice.status === "sent" && <VoidForm invoice={invoice} onVoided={setInvoice} />}
+      {invoice.status !== "draft" && invoice.status !== "void" && (
+        <PaymentsPanel
+          invoice={invoice}
+          today={today}
+          onChanged={(next) => {
+            setInvoice(next);
+            router.refresh();
+          }}
+        />
+      )}
       {invoice.status === "void" && (
         <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
           Voided{invoice.voided_at && ` on ${formatDate(invoice.voided_at, longDate)}`}: {invoice.void_reason}. Its time and expenses are unbilled again.
@@ -143,9 +156,18 @@ export function InvoiceView({ initial }: { initial: Invoice }) {
             {invoice.expenses_cents > 0 && <Total label="Expenses" cents={invoice.expenses_cents} />}
             {invoice.pass_through_cents > 0 && <Total label="Pass-through costs" cents={invoice.pass_through_cents} />}
             <div className="flex justify-between border-t-2 border-foreground pt-2 text-base font-semibold">
-              <dt>Total due</dt>
+              <dt>{invoice.paid_cents > 0 ? "Total" : "Total due"}</dt>
               <dd className="tabular-nums">{formatMoney(invoice.total_cents)}</dd>
             </div>
+            {invoice.paid_cents > 0 && (
+              <>
+                <Total label="Paid" cents={-invoice.paid_cents} />
+                <div className="flex justify-between border-t pt-2 text-base font-semibold">
+                  <dt>{invoice.balance_cents === 0 ? "Paid in full" : "Balance due"}</dt>
+                  <dd className="tabular-nums">{formatMoney(invoice.balance_cents)}</dd>
+                </div>
+              </>
+            )}
           </dl>
 
           {invoice.notes && <p className="whitespace-pre-line">{invoice.notes}</p>}

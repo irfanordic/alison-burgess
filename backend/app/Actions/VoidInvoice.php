@@ -26,7 +26,7 @@ class VoidInvoice
             if ($invoice->status !== InvoiceStatus::Sent) {
                 throw ValidationException::withMessages(['invoice' => $invoice->isDraft()
                     ? 'A draft isn’t voided, it’s deleted.'
-                    : 'Only a sent, unpaid invoice can be voided.']);
+                    : 'An invoice with payments can’t be voided. Delete its payments first if they were recorded by mistake.']);
             }
 
             TimeEntry::query()->where('invoice_id', $invoice->id)->update(['invoice_id' => null]);

@@ -101,14 +101,15 @@ class InvoiceController extends Controller
             $data['notes'] ?? null,
         );
 
-        return InvoiceResource::make($this->loadDetail($invoice))->response()->setStatusCode(201);
+        return InvoiceResource::make(self::loadDetail($invoice))->response()->setStatusCode(201);
     }
 
     public function show(Invoice $invoice): InvoiceResource
     {
         Gate::authorize('view-billing');
 
-        return InvoiceResource::make($this->loadDetail($invoice));
+        // "today" in the firm's time zone: the default date for a payment.
+        return InvoiceResource::make(self::loadDetail($invoice))->additional(['today' => BusinessDate::today()]);
     }
 
     /** PUT /api/invoices/{invoice} — a draft's notes. */
@@ -122,7 +123,7 @@ class InvoiceController extends Controller
         $data = $request->validate(['notes' => ['nullable', 'string', 'max:2000']]);
         $invoice->update($data);
 
-        return InvoiceResource::make($this->loadDetail($invoice));
+        return InvoiceResource::make(self::loadDetail($invoice));
     }
 
     /** DELETE /api/invoices/{invoice} — throw a draft away; its time and expenses are unbilled again. */
@@ -163,7 +164,7 @@ class InvoiceController extends Controller
             $invoice->recalculate();
         });
 
-        return InvoiceResource::make($this->loadDetail($invoice));
+        return InvoiceResource::make(self::loadDetail($invoice));
     }
 
     /** POST /api/invoices/{invoice}/issue — number it, freeze it, mark it sent. */
@@ -174,7 +175,7 @@ class InvoiceController extends Controller
             'due_on.after_or_equal' => 'The due date can’t be in the past.',
         ]);
 
-        return InvoiceResource::make($this->loadDetail($issue->handle($invoice, $request->user(), $data['due_on'] ?? null)));
+        return InvoiceResource::make(self::loadDetail($issue->handle($invoice, $request->user(), $data['due_on'] ?? null)));
     }
 
     /** POST /api/invoices/{invoice}/void — cancel a sent invoice, with a reason. */
@@ -185,14 +186,14 @@ class InvoiceController extends Controller
             'reason.required' => 'Say why it’s being voided (e.g. "Wrong client address").',
         ]);
 
-        return InvoiceResource::make($this->loadDetail($void->handle($invoice, $request->user(), $data['reason'])));
+        return InvoiceResource::make(self::loadDetail($void->handle($invoice, $request->user(), $data['reason'])));
     }
 
     /** GET /api/invoices/{invoice}/pdf — the invoice as a PDF file. Drafts are watermarked. */
     public function pdf(Invoice $invoice): Response
     {
         Gate::authorize('view-billing');
-        $invoice = $this->loadDetail($invoice);
+        $invoice = self::loadDetail($invoice);
         $data = InvoiceResource::make($invoice)->resolve(request());
 
         Audit::record('invoice.downloaded', $invoice, metadata: ['label' => $invoice->label()]);
@@ -204,9 +205,10 @@ class InvoiceController extends Controller
             ->download(($invoice->number ?? "draft-{$invoice->id}").'.pdf');
     }
 
-    private function loadDetail(Invoice $invoice): Invoice
+    /** Everything the invoice page and PDF need. Public: payments reuse it. */
+    public static function loadDetail(Invoice $invoice): Invoice
     {
-        return $invoice->load(['lines', 'matter:id,reference,title', 'firm']);
+        return $invoice->load(['lines', 'matter:id,reference,title', 'firm', 'payments.recorder:id,name']);
     }
 
     private function frozen(): JsonResponse

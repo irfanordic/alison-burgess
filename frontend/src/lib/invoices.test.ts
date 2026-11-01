@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linesBySection } from "./invoices";
+import { linesBySection, overdueText } from "./invoices";
 import type { InvoiceLine } from "./types";
 
 const line = (id: number, kind: InvoiceLine["kind"], section: InvoiceLine["section"]): InvoiceLine => ({
@@ -12,5 +12,13 @@ describe("linesBySection", () => {
 
     expect(groups.map((g) => g.key)).toEqual(["fees", "pass_through"]);
     expect(groups[0].lines.map((l) => l.id)).toEqual([1, 3]);
+  });
+});
+
+describe("overdueText", () => {
+  it("says how late an unpaid invoice is", () => {
+    expect(overdueText(0)).toBe("not overdue");
+    expect(overdueText(1)).toBe("1 day overdue");
+    expect(overdueText(65)).toBe("65 days overdue");
   });
 });

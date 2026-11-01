@@ -6,6 +6,7 @@ use App\Actions\ApplyDeadlineRules;
 use App\Actions\CreateInvoiceDraft;
 use App\Actions\IssueInvoice;
 use App\Actions\MoveMatterToStage;
+use App\Actions\RecordPayment;
 use App\Enums\ParticipantRole;
 use App\Enums\PayerType;
 use App\Enums\PracticeArea;
@@ -195,7 +196,18 @@ class DatabaseSeeder extends Seeder
         $plan->forceFill(['flat_fee_cents' => 250000])->save();
         $owner = User::where('email', 'owner@demo.test')->first();
         Auth::setUser($owner); // the invoice actions run as someone, like a real request
-        app(IssueInvoice::class)->handle(app(CreateInvoiceDraft::class)->handle($plan, $owner), $owner);
+        $invoice = app(IssueInvoice::class)->handle(app(CreateInvoiceDraft::class)->handle($plan, $owner), $owner);
+        // Backdated to when the plan was signed, half paid, so "Who owes what" has an overdue balance.
+        $invoice->forceFill([
+            'issued_on' => BusinessDate::now()->subMonths(4)->toDateString(),
+            'due_on' => BusinessDate::now()->subMonths(4)->addDays(30)->toDateString(),
+        ])->save();
+        app(RecordPayment::class)->handle($invoice, $owner, [
+            'received_on' => BusinessDate::now()->subMonths(3)->toDateString(),
+            'amount_cents' => 125000,
+            'method' => 'check',
+            'reference' => 'Check #2201',
+        ]);
         Auth::forgetUser();
     }
 
