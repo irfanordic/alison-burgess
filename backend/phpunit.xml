@@ -27,6 +27,10 @@
         <env name="DB_DATABASE" value="alison_burgess_test"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="GMAIL_DRIVER" value="google"/>
+        <env name="GOOGLE_CLIENT_ID" value="test-client-id.apps.googleusercontent.com"/>
+        <env name="GOOGLE_CLIENT_SECRET" value="test-client-secret"/>
+        <env name="GOOGLE_REDIRECT_URI" value="http://localhost:3000/backend/gmail/callback"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

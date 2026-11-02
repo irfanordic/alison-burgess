@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\SendDueReminders;
+use App\Jobs\SyncGmailMailbox;
+use App\Models\GmailAccount;
 use App\Support\BusinessDate;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -23,4 +25,16 @@ Schedule::command('reminders:send')
     ->hourly()
     ->between('7:00', '19:00')
     ->timezone(BusinessDate::timezone())
+    ->withoutOverlapping();
+
+Artisan::command('gmail:sync', function () {
+    $accounts = GmailAccount::withoutGlobalScopes()->whereNull('needs_reconnect_at')->pluck('id');
+    $accounts->each(fn (int $id) => SyncGmailMailbox::dispatch($id));
+    $this->info("{$accounts->count()} mailbox sync(s) queued.");
+})->purpose('Bring in new emails with the people on open matters');
+
+// New emails show up as suggestions within about 15 minutes. Each mailbox is its own
+// queued job, so one slow or broken mailbox doesn't hold up the others.
+Schedule::command('gmail:sync')
+    ->cron('*/'.config('services.gmail.sync_minutes').' * * * *')
     ->withoutOverlapping();

@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Support\Gmail\FakeGmail;
+use App\Support\Gmail\Gmail;
+use App\Support\Gmail\GoogleGmail;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -15,7 +18,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Real Gmail, or the pretend mailbox for demos (never in production).
+        $this->app->bind(Gmail::class, function () {
+            $config = config('services.google');
+
+            if (config('services.gmail.driver') === 'fake' && ! $this->app->isProduction()) {
+                return new FakeGmail($config['redirect']);
+            }
+
+            return new GoogleGmail((string) $config['client_id'], (string) $config['client_secret'], $config['redirect']);
+        });
     }
 
     /**
