@@ -107,8 +107,30 @@ class GmailSyncTest extends TestCase
         Http::fake([
             // More specific pattern first: the first match wins.
             self::API.'/*' => fn (Request $request) => Http::response($this->mailbox[basename(parse_url($request->url(), PHP_URL_PATH))]),
-            self::API.'*' => fn () => Http::response(['messages' => array_map(fn ($id) => ['id' => $id, 'threadId' => 'x'], array_keys($this->mailbox))]),
+            // Like Gmail: only messages with one of the searched addresses on them.
+            self::API.'*' => function (Request $request) {
+                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+                if (! isset($query['q'])) {
+                    return null; // "/messages/m1" also matches this pattern; the stub above answers it
+                }
+                $hits = array_filter($this->mailbox, fn (array $message) => collect($message['payload']['headers'])
+                    ->contains(fn (array $header) => preg_match_all('/[\w.+-]+@[\w.-]+/', $header['value'], $found) && array_intersect(array_map('strtolower', $found[0]), $this->searchedAddresses($query['q'])) !== []));
+
+                return Http::response(['messages' => array_map(fn ($id) => ['id' => $id, 'threadId' => 'x'], array_keys($hits))]);
+            },
+            'gmail.googleapis.com/gmail/v1/users/me/threads/*' => fn (Request $request) => Http::response(['messages' => array_values(array_map(
+                fn (array $message) => ['id' => $message['id']],
+                array_filter($this->mailbox, fn (array $message) => $message['threadId'] === basename(parse_url($request->url(), PHP_URL_PATH))),
+            ))]),
         ]);
+    }
+
+    /** @return list<string> the addresses in a "{from:a to:a cc:a}" search */
+    private function searchedAddresses(string $query): array
+    {
+        preg_match_all('/(?:from|to|cc):(\S+?)(?=[\s}])/', $query, $matches);
+
+        return array_values(array_unique($matches[1]));
     }
 
     /** @return list<string> the Gmail searches that were sent */
@@ -176,6 +198,24 @@ class GmailSyncTest extends TestCase
         $this->assertSame(1, EmailThread::withoutGlobalScopes()->count());
         $this->assertSame(EmailFilingStatus::Dismissed, EmailFiling::withoutGlobalScopes()->sole()->status);
         $this->assertSame($matter->id, EmailFiling::withoutGlobalScopes()->sole()->matter_id);
+    }
+
+    public function test_new_replies_in_a_filed_conversation_come_in_even_without_anyone_from_the_matter(): void
+    {
+        $this->matter([$this->contact('maria.rivera@example.test')]);
+        $account = $this->account();
+        $this->fakeMailbox();
+        $this->mailbox['m1'] = $this->gmailMessage('m1', 't1', 'maria.rivera@example.test', 'alison@gmail.test');
+        $this->mailbox['other'] = $this->gmailMessage('other', 't9', 'colleague@lawfirm.test', 'alison@gmail.test', 'Lunch?');
+        SyncGmailMailbox::dispatchSync($account->id);
+        EmailFiling::withoutGlobalScopes()->update(['status' => EmailFilingStatus::Filed->value]);
+
+        // The lawyer forwards the conversation to a colleague: nobody on the matter is on this message.
+        $this->mailbox['m2'] = $this->gmailMessage('m2', 't1', 'alison@gmail.test', 'colleague@lawfirm.test', 'Fwd: Mom’s hearing');
+        SyncGmailMailbox::dispatchSync($account->id);
+
+        $this->assertSame(['m1', 'm2'], EmailMessage::withoutGlobalScopes()->orderBy('id')->pluck('gmail_message_id')->all());
+        $this->assertSame(2, EmailThread::withoutGlobalScopes()->sole()->messages()->withoutGlobalScopes()->count());
     }
 
     public function test_an_expired_access_token_is_renewed_before_reading_mail(): void

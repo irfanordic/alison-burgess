@@ -4,8 +4,10 @@ namespace App\Support\Gmail;
 
 use App\Exceptions\GmailAccessRevoked;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 /**
  * The real Gmail, over HTTPS, with Laravel's HTTP client.
@@ -119,6 +121,46 @@ class GoogleGmail implements Gmail
             ->json();
 
         return GmailMessage::fromApi($json);
+    }
+
+    public function messageSummaries(string $accessToken, array $messageIds): array
+    {
+        // A pool sends the requests side by side: 20 search results arrive in
+        // about the time of one, instead of one after another.
+        $responses = Http::pool(fn (Pool $pool) => array_map(
+            fn (string $id) => $pool->withToken($accessToken)->acceptJson()->timeout(20)
+                ->get(self::API_URL.'/messages/'.rawurlencode($id), ['format' => 'metadata']),
+            $messageIds,
+        ));
+
+        return array_map(function ($response) {
+            if ($response instanceof Throwable) {
+                throw $response;
+            }
+
+            return GmailMessage::fromApi($response->throw()->json());
+        }, $responses);
+    }
+
+    public function threadMessageIds(string $accessToken, string $threadId): array
+    {
+        $thread = $this->api($accessToken)
+            ->get(self::API_URL.'/threads/'.rawurlencode($threadId), ['format' => 'minimal'])
+            ->throw()
+            ->json();
+
+        return array_map(fn (array $message) => (string) $message['id'], $thread['messages'] ?? []);
+    }
+
+    public function attachment(string $accessToken, string $messageId, string $attachmentId): string
+    {
+        $data = (string) $this->api($accessToken)
+            ->timeout(60) // up to 50 MB
+            ->get(self::API_URL.'/messages/'.rawurlencode($messageId).'/attachments/'.rawurlencode($attachmentId))
+            ->throw()
+            ->json('data');
+
+        return (string) base64_decode(strtr($data, '-_', '+/'), true);
     }
 
     /** Signed in as the member, with a time limit and a retry for Google's occasional hiccups. */

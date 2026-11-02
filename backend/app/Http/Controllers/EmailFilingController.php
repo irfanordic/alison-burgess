@@ -20,12 +20,27 @@ use Illuminate\Support\Facades\DB;
  */
 class EmailFilingController extends Controller
 {
+    /**
+     * What a thread row in the list needs: counts and the latest message's preview, not every body.
+     *
+     * @return array<string|int, mixed>
+     */
+    public static function listRelations(): array
+    {
+        return [
+            'decider:id,name',
+            'thread' => fn ($thread) => $thread->withCount('messages'),
+            'thread.owner:id,name',
+            'thread.latestMessage' => fn ($message) => $message->select('email_messages.id', 'email_messages.email_thread_id', 'snippet', 'from_name', 'from_email', 'sent_at'),
+        ];
+    }
+
     /** GET /api/matters/{matter}/emails — filed threads, plus my suggestions; newest first. */
     public function index(Request $request, Matter $matter): AnonymousResourceCollection
     {
         $filings = $matter->emailFilings()
             ->visibleTo($request->user())
-            ->with($this->listRelations())
+            ->with(self::listRelations())
             ->join('email_threads', 'email_threads.id', '=', 'email_filings.email_thread_id')
             ->orderByDesc('email_threads.last_message_at')
             ->orderByDesc('email_filings.id')
@@ -38,9 +53,9 @@ class EmailFilingController extends Controller
     /** GET /api/email-filings/{filing} — one thread with all its messages. */
     public function show(Request $request, EmailFiling $filing): EmailFilingResource
     {
-        $this->ensureVisible($request, $filing);
+        self::ensureVisible($request, $filing);
 
-        return EmailFilingResource::make($filing->load([...$this->listRelations(), 'thread.messages']));
+        return EmailFilingResource::make($filing->load([...self::listRelations(), 'thread.messages']));
     }
 
     /** POST /api/email-filings/{filing}/file — "yes, this belongs to the case file". */
@@ -57,7 +72,7 @@ class EmailFilingController extends Controller
 
     private function decide(Request $request, EmailFiling $filing, EmailFilingStatus $status, string $action): EmailFilingResource|JsonResponse
     {
-        $this->ensureVisible($request, $filing);
+        self::ensureVisible($request, $filing);
 
         if ($filing->status !== EmailFilingStatus::Suggested) {
             return response()->json(['message' => 'This email was already filed.'], 409);
@@ -73,26 +88,15 @@ class EmailFilingController extends Controller
             ]);
         });
 
-        return EmailFilingResource::make($filing->load($this->listRelations()));
+        return EmailFilingResource::make($filing->load(self::listRelations()));
     }
 
     /**
      * 404, not 403, for someone else's suggestion: we don't even confirm it exists.
      * (Another firm's filings are already a 404: the tenant scope hides them.)
      */
-    private function ensureVisible(Request $request, EmailFiling $filing): void
+    public static function ensureVisible(Request $request, EmailFiling $filing): void
     {
         abort_unless(EmailFiling::whereKey($filing->id)->visibleTo($request->user())->exists(), 404);
-    }
-
-    /** @return array<string|int, mixed> */
-    private function listRelations(): array
-    {
-        return [
-            'decider:id,name',
-            'thread' => fn ($thread) => $thread->withCount('messages'),
-            'thread.owner:id,name',
-            'thread.latestMessage' => fn ($message) => $message->select('email_messages.id', 'email_messages.email_thread_id', 'snippet', 'from_name', 'from_email', 'sent_at'),
-        ];
     }
 }
