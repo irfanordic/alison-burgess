@@ -47,15 +47,16 @@ class FakeGmail implements Gmail
     public function searchMessageIds(string $accessToken, string $query, int $limit): array
     {
         $after = preg_match('/after:(\d+)/', $query, $match) ? (int) $match[1] : 0;
-        preg_match_all('/(?:from|to|cc):([^\s{}]+)/', $query, $matches);
-        $addresses = array_map('mb_strtolower', $matches[1]);
+        // Like Gmail, "from:maria" matches part of an address or name, not only a whole address.
+        preg_match_all('/(from|to|cc):([^\s{}]+)/', $query, $matches, PREG_SET_ORDER);
+        $people = array_map(fn (array $match) => [$match[1], mb_strtolower($match[2])], $matches);
         $words = array_filter(preg_split('/\s+/', mb_strtolower(trim((string) preg_replace('/after:\d+|(?:from|to|cc):[^\s{}]+|[{}]/', ' ', $query)))) ?: []);
 
         $ids = [];
         foreach (array_reverse($this->mailbox()) as $message) { // newest first, like Gmail
             $text = mb_strtolower(implode(' ', [$message->subject, $message->bodyText, $message->from['name'] ?? '', ...$message->addresses()]));
             $isMatch = $message->sentAt->getTimestamp() > $after
-                && ($addresses === [] || array_intersect($message->addresses(), $addresses) !== [])
+                && ($people === [] || array_filter($people, fn (array $person) => str_contains($this->peopleText($message, $person[0]), $person[1])) !== [])
                 && array_filter($words, fn (string $word) => ! str_contains($text, $word)) === [];
             if ($isMatch) {
                 $ids[] = $message->id;
@@ -63,6 +64,18 @@ class FakeGmail implements Gmail
         }
 
         return array_slice($ids, 0, $limit);
+    }
+
+    /** The names and addresses in one field ("from", "to" or "cc") of a message, lower-case. */
+    private function peopleText(GmailMessage $message, string $field): string
+    {
+        $addresses = match ($field) {
+            'from' => [$message->from],
+            'to' => $message->to,
+            default => $message->cc,
+        };
+
+        return mb_strtolower(implode(' ', array_map(fn (array $address) => "{$address['name']} {$address['email']}", $addresses)));
     }
 
     public function message(string $accessToken, string $messageId): GmailMessage
