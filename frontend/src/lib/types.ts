@@ -475,3 +475,53 @@ export type InvoiceSettings = {
   invoice_footer: string | null;
   invoice_due_days: number;
 };
+
+/** GET /api/gmail — the current member's own Gmail connection. */
+export type GmailStatus = {
+  /** False when the server has no Google OAuth client configured. */
+  available: boolean;
+  /** "fake" = the pretend demo mailbox (no Google needed). */
+  driver: "google" | "fake";
+  account: {
+    email: string;
+    connected_at: string;
+    last_synced_at: string | null;
+    /** Google stopped accepting our access (revoked in their Google account): reconnect. */
+    needs_reconnect: boolean;
+  } | null;
+};
+
+export type EmailAddress = { name: string | null; email: string };
+
+export type EmailMessage = {
+  id: number;
+  from_name: string | null;
+  from_email: string;
+  to: EmailAddress[];
+  cc: EmailAddress[];
+  subject: string;
+  sent_at: string;
+  body_text: string;
+  attachments: { filename: string; mime_type: string; size: number }[];
+};
+
+/** A Gmail thread on a matter. "suggested" ones are only ever sent to the mailbox owner. */
+export type EmailFiling = {
+  id: number;
+  matter_id: number;
+  status: "suggested" | "filed" | "dismissed";
+  decided_by: string | null;
+  decided_at: string | null;
+  thread: {
+    id: number;
+    subject: string;
+    mailbox: string;
+    owner: string | null;
+    last_message_at: string;
+    message_count: number;
+    snippet: string | null;
+    from: string | null;
+  };
+  /** Only when one thread is opened (GET /api/email-filings/{id}). */
+  messages?: EmailMessage[];
+};

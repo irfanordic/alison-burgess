@@ -160,6 +160,12 @@ class Matter extends Model
         return $this->hasMany(Document::class);
     }
 
+    /** @return HasMany<EmailFiling, $this> */
+    public function emailFilings(): HasMany
+    {
+        return $this->hasMany(EmailFiling::class);
+    }
+
     /** @return HasMany<Task, $this> */
     public function tasks(): HasMany
     {

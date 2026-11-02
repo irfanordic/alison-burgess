@@ -9,11 +9,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
 import { formatMoney } from "@/lib/time";
-import type { Matter, MatterBilling, MatterDeadlines, MatterDocument, MatterEvent, MatterTime, RunningTimer, Stage, Task, Team } from "@/lib/types";
+import type { EmailFiling, Matter, MatterBilling, MatterDeadlines, MatterDocument, MatterEvent, MatterTime, RunningTimer, Stage, Task, Team } from "@/lib/types";
 import { BillingPanel } from "./billing-panel";
 import { CloseMatterForm } from "./close-matter-form";
 import { DeadlinesPanel } from "./deadlines-panel";
 import { DocumentsPanel } from "./documents-panel";
+import { EmailsPanel } from "./emails-panel";
 import { EventsPanel } from "./events-panel";
 import { ParticipantsPanel } from "./participants-panel";
 import { StagePanel } from "./stage-panel";
@@ -37,13 +38,14 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
 
-  const [{ status, data }, stages, deadlines, tasks, events, documents, time, timer, billing, team, me] = await Promise.all([
+  const [{ status, data }, stages, deadlines, tasks, events, documents, emails, time, timer, billing, team, me] = await Promise.all([
     backendGet<{ data: Matter }>(`/api/matters/${id}`),
     backendGet<{ data: Stage[] }>("/api/stages"),
     backendGet<MatterDeadlines>(`/api/matters/${id}/deadlines`),
     backendGet<{ data: Task[] }>(`/api/matters/${id}/tasks`),
     backendGet<{ data: MatterEvent[]; today: string }>(`/api/matters/${id}/events`),
     backendGet<{ data: MatterDocument[]; folders: string[] }>(`/api/matters/${id}/documents`),
+    backendGet<{ data: EmailFiling[] }>(`/api/matters/${id}/emails`),
     backendGet<MatterTime>(`/api/matters/${id}/time-entries`),
     backendGet<{ data: RunningTimer | null }>("/api/timer"),
     backendGet<MatterBilling>(`/api/matters/${id}/billing`), // 403 for paralegals: then no Billing card
@@ -184,6 +186,15 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
                 initial={documents.data?.data ?? []}
                 folders={documents.data?.folders ?? []}
               />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Emails</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EmailsPanel key={JSON.stringify(emails.data)} initial={emails.data?.data ?? []} />
             </CardContent>
           </Card>
 

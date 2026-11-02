@@ -28,6 +28,22 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Gmail (F8). Create the OAuth client in Google Cloud Console (see docs/learning/18-gmail-connect.md).
+    // The redirect goes through the frontend's /backend proxy so the login session cookie comes along.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/').'/backend/gmail/callback'),
+    ],
+
+    'gmail' => [
+        // "google" talks to the real Gmail API. "fake" is a pretend mailbox with a few
+        // fictional emails, for demos and local work without a Google Cloud project.
+        'driver' => env('GMAIL_DRIVER', 'google'),
+        'sync_minutes' => 15,
+        'first_sync_days' => 30, // how far back the first sync looks
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
