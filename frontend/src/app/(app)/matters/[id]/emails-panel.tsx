@@ -1,16 +1,19 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, Paperclip, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileDown, Paperclip, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import { FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { get, send } from "@/lib/client-api";
 import { formatBytes } from "@/lib/documents";
-import type { EmailAddress, EmailFiling, EmailMessage } from "@/lib/types";
+import type { EmailAddress, EmailFiling, EmailMessage, GmailSearchResult } from "@/lib/types";
 
-type Props = { initial: EmailFiling[] };
+type Props = { matterId: number; initial: EmailFiling[]; gmailConnected: boolean };
 
 const timeFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" });
 
@@ -18,13 +21,18 @@ function names(addresses: EmailAddress[]): string {
   return addresses.map((address) => address.name ?? address.email).join(", ");
 }
 
-export function EmailsPanel({ initial }: Props) {
+export function EmailsPanel({ matterId, initial, gmailConnected }: Props) {
   const [filings, setFilings] = useState(initial);
   const suggested = filings.filter((filing) => filing.status === "suggested");
   const filed = filings.filter((filing) => filing.status === "filed");
 
   function replace(updated: EmailFiling) {
     setFilings((current) => current.map((filing) => (filing.id === updated.id ? updated : filing)).filter((filing) => filing.status !== "dismissed"));
+  }
+
+  /** Filed by hand: it may have been a suggestion here already, so replace rather than duplicate. */
+  function add(filed: EmailFiling) {
+    setFilings((current) => [filed, ...current.filter((filing) => filing.id !== filed.id)]);
   }
 
   return (
@@ -65,7 +73,93 @@ export function EmailsPanel({ initial }: Props) {
           </ul>
         )}
       </section>
+
+      {gmailConnected && <GmailSearch matterId={matterId} onFiled={add} />}
     </div>
+  );
+}
+
+/**
+ * "File an email by hand": searches the member's own Gmail (with Gmail's own
+ * search words, e.g. from:maria), for conversations the automatic matching missed.
+ */
+function GmailSearch({ matterId, onFiled }: { matterId: number; onFiled: (filing: EmailFiling) => void }) {
+  const [results, setResults] = useState<GmailSearchResult[] | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function search(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const q = (e.currentTarget.elements.namedItem("q") as HTMLInputElement).value.trim();
+    if (!q) return;
+    setPending("search");
+    setError(null);
+    const result = await get<{ data: GmailSearchResult[] }>(`/api/matters/${matterId}/emails/search?q=${encodeURIComponent(q)}`);
+    setPending(null);
+    if (!result.ok) return setError(result.errors.q?.[0] ?? result.message);
+    setResults(result.data.data);
+  }
+
+  async function file(threadId: string) {
+    setPending(threadId);
+    setError(null);
+    const result = await send<{ data: EmailFiling }>("POST", `/api/matters/${matterId}/emails`, { gmail_thread_id: threadId });
+    setPending(null);
+    if (!result.ok) return setError(result.message);
+    onFiled(result.data.data);
+    setResults((current) => current?.map((r) => (r.gmail_thread_id === threadId ? { ...r, filed_on_this_matter: true } : r)) ?? null);
+  }
+
+  return (
+    <section className="space-y-2 rounded-md border p-3">
+      {/* method="post" so the search words never land in the address bar (or server logs) if JavaScript hasn't loaded. */}
+      <form method="post" onSubmit={search} className="space-y-1.5">
+        <Label htmlFor={`gmail-search-${matterId}`}>Find in your Gmail</Label>
+        <div className="flex gap-2">
+          <Input
+            id={`gmail-search-${matterId}`}
+            name="q"
+            maxLength={200}
+            placeholder="e.g. from:maria or hearing date"
+            aria-describedby={`gmail-search-${matterId}-help`}
+            className="h-9"
+          />
+          <Button type="submit" variant="outline" disabled={pending !== null} className="h-9">
+            {pending === "search" ? <Spinner /> : <Search />} Search
+          </Button>
+        </div>
+        <p id={`gmail-search-${matterId}-help`} className="text-xs text-muted-foreground">
+          For emails the automatic matching missed. Results are only shown to you; nothing is saved until you file it.
+        </p>
+      </form>
+      <FormError message={error} />
+      {results?.length === 0 && <p className="text-muted-foreground">Nothing found in your Gmail.</p>}
+      {results && results.length > 0 && (
+        <ul className="divide-y">
+          {results.map((result) => (
+            <li key={result.gmail_thread_id} className="flex items-start justify-between gap-3 py-2">
+              <div className="min-w-0">
+                <p className="font-medium">{result.subject}</p>
+                <p className="truncate text-muted-foreground">
+                  <span className="text-foreground">{result.from}: </span>
+                  {result.snippet}
+                </p>
+                <p className="text-xs text-muted-foreground">{timeFormat.format(new Date(result.sent_at))}</p>
+              </div>
+              {result.filed_on_this_matter ? (
+                <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                  <Check className="size-3.5" aria-hidden /> Filed
+                </span>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => file(result.gmail_thread_id)} disabled={pending !== null} className="shrink-0">
+                  {pending === result.gmail_thread_id ? <Spinner /> : <Check />} File here
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -165,6 +259,7 @@ function ThreadRow({ filing, onChange }: { filing: EmailFiling; onChange: (filin
                       <li key={index} className="flex items-center gap-1 rounded border px-2 py-1 text-xs">
                         <Paperclip className="size-3" aria-hidden /> {attachment.filename}
                         <span className="text-muted-foreground">({formatBytes(attachment.size)})</span>
+                        {!isSuggestion && <SaveAttachmentButton filingId={filing.id} messageId={message.id} index={index} filename={attachment.filename} />}
                       </li>
                     ))}
                   </ul>
@@ -174,5 +269,52 @@ function ThreadRow({ filing, onChange }: { filing: EmailFiling; onChange: (filin
         </div>
       )}
     </li>
+  );
+}
+
+/** Copies an attachment of a filed email into the matter's Documents (fetched from Gmail on the server). */
+function SaveAttachmentButton({ filingId, messageId, index, filename }: { filingId: number; messageId: number; index: number; filename: string }) {
+  const router = useRouter();
+  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setState("saving");
+    setError(null);
+    const result = await send("POST", `/api/email-filings/${filingId}/attachments`, { message_id: messageId, index });
+    if (!result.ok) {
+      setState("idle");
+      return setError(result.errors.file?.[0] ?? result.message);
+    }
+    setState("saved");
+    router.refresh(); // so the Documents card shows the new file
+  }
+
+  if (state === "saved") {
+    return (
+      <span className="ml-1 flex items-center gap-1 text-muted-foreground" role="status">
+        <Check className="size-3" aria-hidden /> In Documents
+      </span>
+    );
+  }
+
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={save}
+        disabled={state === "saving"}
+        aria-label={`Save ${filename} to Documents`}
+        className="ml-1 h-6 px-1.5 text-xs"
+      >
+        {state === "saving" ? <Spinner /> : <FileDown />} Save to Documents
+      </Button>
+      {error && (
+        <span role="alert" className="text-destructive">
+          {error}
+        </span>
+      )}
+    </>
   );
 }

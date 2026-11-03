@@ -525,3 +525,13 @@ export type EmailFiling = {
   /** Only when one thread is opened (GET /api/email-filings/{id}). */
   messages?: EmailMessage[];
 };
+
+/** GET /api/matters/{id}/emails/search — a conversation in my Gmail (nothing is stored until filed). */
+export type GmailSearchResult = {
+  gmail_thread_id: string;
+  subject: string;
+  from: string;
+  sent_at: string;
+  snippet: string;
+  filed_on_this_matter: boolean;
+};

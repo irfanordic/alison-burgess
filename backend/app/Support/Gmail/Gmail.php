@@ -43,4 +43,23 @@ interface Gmail
     public function searchMessageIds(string $accessToken, string $query, int $limit): array;
 
     public function message(string $accessToken, string $messageId): GmailMessage;
+
+    /**
+     * Headers and preview only (no body), for showing search results. Asked for
+     * all at once rather than one after another.
+     *
+     * @param  list<string>  $messageIds
+     * @return list<GmailMessage> in the same order; bodyText and attachments are empty
+     */
+    public function messageSummaries(string $accessToken, array $messageIds): array;
+
+    /**
+     * Ids of every message in a conversation, oldest first.
+     *
+     * @return list<string>
+     */
+    public function threadMessageIds(string $accessToken, string $threadId): array;
+
+    /** The bytes of one attachment. */
+    public function attachment(string $accessToken, string $messageId, string $attachmentId): string;
 }
