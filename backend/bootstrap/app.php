@@ -17,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // Lets the Next.js frontend use cookie sessions (Sanctum SPA auth) on /api routes.
         $middleware->statefulApi();
 
+        // When deployed, requests reach us through proxies (Vercel's /backend rewrite, then
+        // Render's load balancer). Trusting their X-Forwarded-* headers lets Laravel see
+        // the real scheme (https) and the visitor's IP (for rate limits) instead of the proxy's.
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES', '*'));
+
         // JSON callers get 409 instead of a redirect when already logged in.
         $middleware->alias(['guest' => RedirectIfAuthenticated::class]);
     })

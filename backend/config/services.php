@@ -44,6 +44,11 @@ return [
         'first_sync_days' => 30, // how far back the first sync looks
     ],
 
+    // Staging only: the secret a timer sends to POST /api/cron/run (see CronController).
+    'cron' => [
+        'secret' => env('CRON_SECRET', ''),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

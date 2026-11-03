@@ -49,8 +49,8 @@ return [
 
         // Client files on matters. Never public: they're downloaded only through
         // short-lived signed links (DocumentDownloadController). Locally they sit in
-        // storage/app/private/documents. In production set DOCUMENTS_DRIVER=s3 (needs
-        // the league/flysystem-aws-s3-v3 package) and the bucket encrypts every file.
+        // storage/app/private/documents. When deployed, DOCUMENTS_DRIVER=s3 stores them
+        // in an S3-compatible bucket (Cloudflare R2 on staging), encrypted at rest.
         'documents' => env('DOCUMENTS_DRIVER', 'local') === 's3' ? [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
@@ -60,7 +60,11 @@ return [
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'visibility' => 'private',
-            'options' => ['ServerSideEncryption' => 'AES256'], // encrypted at rest
+            // AWS S3 encrypts when asked with this header. Cloudflare R2 always encrypts
+            // and doesn't take the header, so on R2 set AWS_SERVER_SIDE_ENCRYPTION=none.
+            'options' => in_array(env('AWS_SERVER_SIDE_ENCRYPTION', 'AES256'), ['none', ''], true)
+                ? []
+                : ['ServerSideEncryption' => env('AWS_SERVER_SIDE_ENCRYPTION', 'AES256')],
             'throw' => true,
         ] : [
             'driver' => 'local',
