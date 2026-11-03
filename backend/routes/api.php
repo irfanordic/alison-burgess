@@ -4,6 +4,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CronController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeadlineController;
 use App\Http\Controllers\DocumentController;
@@ -131,6 +132,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/settings/invoices', [InvoiceSettingsController::class, 'update']);
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
 });
+
+// Staging's stand-in for a scheduler and queue worker; the secret header is the credential.
+Route::post('/cron/run', CronController::class)->middleware('throttle:10,1');
 
 // The signed link is the credential (see DocumentController::link). "relative" because the
 // browser reaches us through the frontend's /backend proxy, so the host differs.

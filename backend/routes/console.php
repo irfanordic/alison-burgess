@@ -3,6 +3,7 @@
 use App\Actions\SendDueReminders;
 use App\Jobs\SyncGmailMailbox;
 use App\Models\GmailAccount;
+use App\Models\User;
 use App\Support\BusinessDate;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -38,3 +39,15 @@ Artisan::command('gmail:sync', function () {
 Schedule::command('gmail:sync')
     ->cron('*/'.config('services.gmail.sync_minutes').' * * * *')
     ->withoutOverlapping();
+
+// The staging server starts with an empty database. This fills it with the fictional
+// demo firm the first time only: re-running the seeder would clash with the users it made.
+Artisan::command('demo:seed-if-empty', function () {
+    if (User::query()->exists()) {
+        $this->info('The database already has users; demo data not added.');
+
+        return;
+    }
+
+    $this->call('db:seed', ['--force' => true]);
+})->purpose('Add the demo data to a brand-new database (used by the staging server on start)');
