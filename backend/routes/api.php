@@ -15,6 +15,7 @@ use App\Http\Controllers\EmailSearchController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\GmailConnectionController;
+use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceSettingsController;
@@ -51,6 +52,9 @@ Route::get('/health', function () {
         'database' => $database,
     ], $database === 'ok' ? 200 : 503);
 });
+
+// Public: the login page asks which buttons to show.
+Route::get('/auth/options', [GoogleLoginController::class, 'options']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', MeController::class);

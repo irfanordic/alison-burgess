@@ -1,20 +1,34 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form";
 import { send } from "@/lib/client-api";
 import { safeNextPath } from "@/lib/safe-redirect";
 
 type Step = "password" | "two-factor";
 
-export function LoginForm() {
+/** What to tell people when "Continue with Google" sends them back here (?google=…). */
+const GOOGLE_OUTCOMES: Record<string, string> = {
+  "no-account":
+    "There's no account here for that Google address. Log in with your password, or ask your firm's owner to invite that address.",
+  unverified: "Google hasn't verified that address yet, so we can't use it to log in.",
+  denied: "Google sign-in was cancelled.",
+  expired: "That Google sign-in took too long or was already used. Please try again.",
+  unavailable: "Google sign-in isn't set up on this server yet.",
+  error: "We couldn't reach Google just now. Please try again.",
+};
+
+export function LoginForm({ alternative }: { alternative?: ReactNode }) {
   const router = useRouter();
-  const next = safeNextPath(useSearchParams().get("next"));
-  const [step, setStep] = useState<Step>("password");
+  const searchParams = useSearchParams();
+  const next = safeNextPath(searchParams.get("next"));
+  const google = searchParams.get("google");
+  // Google already proved who they are; with two-factor on, only the code is left.
+  const [step, setStep] = useState<Step>(google === "two-factor" ? "two-factor" : "password");
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(google ? (GOOGLE_OUTCOMES[google] ?? null) : null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -90,11 +104,23 @@ export function LoginForm() {
   }
 
   return (
-    <form method="post" onSubmit={submit} className="space-y-4">
-      <FormError message={message} />
-      <Field label="Email" name="email" type="email" autoComplete="email" required autoFocus error={errors.email} />
-      <Field label="Password" name="password" type="password" autoComplete="current-password" required error={errors.password} />
-      <SubmitButton pending={pending}>Log in</SubmitButton>
-    </form>
+    <div className="space-y-4">
+      <form method="post" onSubmit={submit} className="space-y-4">
+        <FormError message={message} />
+        <Field label="Email" name="email" type="email" autoComplete="email" required autoFocus error={errors.email} />
+        <Field label="Password" name="password" type="password" autoComplete="current-password" required error={errors.password} />
+        <SubmitButton pending={pending}>Log in</SubmitButton>
+      </form>
+      {alternative && (
+        <>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            or
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          {alternative}
+        </>
+      )}
+    </div>
   );
 }

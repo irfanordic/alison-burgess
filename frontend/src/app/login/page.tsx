@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/form";
 import { safeNextPath } from "@/lib/safe-redirect";
-import { getOptionalUser } from "@/lib/server-api";
+import { getAuthOptions, getOptionalUser } from "@/lib/server-api";
+import { GoogleButton } from "./google-button";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Log in · Alison Burgess" };
@@ -25,10 +26,18 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       {/* LoginForm reads ?next= from the URL, which is only known at request time. */}
       <Suspense>
         <RedirectIfLoggedIn searchParams={searchParams} />
-        <LoginForm />
+        <LoginWithOptions searchParams={searchParams} />
       </Suspense>
     </AuthCard>
   );
+}
+
+/** The form, plus "Continue with Google" when the server has Google sign-in set up. */
+async function LoginWithOptions({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  const [options, params] = await Promise.all([getAuthOptions(), searchParams]);
+  const next = safeNextPath(typeof params.next === "string" ? params.next : null);
+
+  return <LoginForm alternative={options.google ? <GoogleButton next={next} /> : null} />;
 }
 
 /** Already logged in (e.g. an old bookmark)? Skip the form and go where they were headed. */

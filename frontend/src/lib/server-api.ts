@@ -55,6 +55,17 @@ export const getCurrentUser = cache(async (): Promise<Me> => {
   return (await res.json()) as Me;
 });
 
+/** Which ways to log in this server offers (public). Falls back to password only. */
+export async function getAuthOptions(): Promise<{ google: boolean }> {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/auth/options`, { headers: { Accept: "application/json" } });
+    if (!res.ok) return { google: false };
+    return (await res.json()) as { google: boolean };
+  } catch {
+    return { google: false };
+  }
+}
+
 export async function getHealth(): Promise<HealthResponse | null> {
   try {
     const res = await fetch(`${BACKEND_URL}/api/health`, { headers: { Accept: "application/json" } });
