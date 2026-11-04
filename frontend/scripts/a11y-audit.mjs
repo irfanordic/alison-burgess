@@ -16,7 +16,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, devices } from "playwright";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
-const PUBLIC_PAGES = ["/login", "/register"];
+const PUBLIC_PAGES = ["/login", "/register", "/forgot-password", "/reset-password?token=example&email=lawyer%40demo.test"];
 const PAGES = [
   "/dashboard", "/matters", "/matters/new", "/matters/2", "/matters/2/edit", "/pipeline",
   "/contacts", "/contacts/new", "/contacts/1", "/conflicts", "/conflicts/new", "/calendar",
