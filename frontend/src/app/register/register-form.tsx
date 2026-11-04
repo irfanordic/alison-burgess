@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form";
+import { PasswordField } from "@/components/password-field";
 import { send } from "@/lib/client-api";
 
 export function RegisterForm() {
@@ -37,19 +38,17 @@ export function RegisterForm() {
       <Field label="Firm name" name="firm_name" autoComplete="organization" required autoFocus error={errors.firm_name} />
       <Field label="Your full name" name="name" autoComplete="name" required error={errors.name} />
       <Field label="Email" name="email" type="email" autoComplete="email" required error={errors.email} />
-      <Field
+      <PasswordField
         label="Password (at least 12 characters)"
         name="password"
-        type="password"
         autoComplete="new-password"
         minLength={12}
         required
         error={errors.password}
       />
-      <Field
+      <PasswordField
         label="Confirm password"
         name="password_confirmation"
-        type="password"
         autoComplete="new-password"
         minLength={12}
         required
