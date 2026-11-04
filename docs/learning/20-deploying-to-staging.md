@@ -121,6 +121,22 @@ Then **Actions → Staging cron → Run workflow** to try it by hand. A green ch
 ### 8. Later: real Gmail on staging
 In the Google console: your OAuth client → **Authorized redirect URIs → Add URI** → `📝 Site URL/backend/gmail/callback`. On Render set `GMAIL_DRIVER=google`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` (that same address).
 
+### 9. Our own address: `alison-burgess.mekiki.tech`
+The domain `mekiki.tech` is registered at get.tech, and its DNS is served by get.tech's name servers (`*.orderbox-dns.com`).
+1. **Vercel**: `alison-burgess.mekiki.tech` is already added to the project (Settings → Domains).
+2. **get.tech → Manage DNS → Add CNAME record**:
+
+   | Type | Host / Name | Value / Points to | TTL |
+   |---|---|---|---|
+   | CNAME | `alison-burgess` | `cname.vercel-dns.com` | 3600 (or the lowest offered) |
+
+   Only type the part before `.mekiki.tech` in the Host box. Vercel also lists a project-specific target (`3d84cb7bbfd7dd21.vercel-dns-017.com`); either one works.
+3. Wait for Vercel → Settings → Domains to show **Valid Configuration** (minutes to a few hours). Vercel then issues the HTTPS certificate by itself.
+4. **Render → Environment**: set `SANCTUM_STATEFUL_DOMAINS` = `alison-burgess.vercel.app,alison-burgess.mekiki.tech` (both, comma-separated, no `https://`). Save.
+5. Once the new address works: set `FRONTEND_URL` = `https://alison-burgess.mekiki.tech` on **both** Render and Vercel, then redeploy on Vercel. If real Gmail is on, add `https://alison-burgess.mekiki.tech/backend/gmail/callback` in the Google console and update `GOOGLE_REDIRECT_URI`.
+
+**Concept: a CNAME is a nickname.** It tells the internet "`alison-burgess.mekiki.tech` is really `cname.vercel-dns.com`, so ask over there." Vercel can then move its servers around without you editing DNS again. A subdomain like this uses a CNAME. The bare `mekiki.tech` can't, so it would use an **A record** (a fixed IP address) instead.
+
 ### Try it
 Open the 📝 Site URL. The first visit can take a minute while Render wakes up. Log in as `lawyer@demo.test` / `demo-password-123`, open a matter, upload a small PDF (it goes to R2), and download it again.
 
