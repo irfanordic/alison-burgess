@@ -311,6 +311,7 @@ export type MatterDocument = {
   matter_id: number;
   name: string;
   folder: string | null;
+  original_held_at: string | null;
   archived: boolean;
   versions: DocumentVersion[];
 };

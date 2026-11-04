@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Upload } from "lucide-react";
+import { FileText, Lock, Upload } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
@@ -214,6 +214,12 @@ function DocumentRow({ document, folderListId, onChange }: { document: MatterDoc
         {fileKind(current.mime_type)} · {formatBytes(current.size)}
         {current.version > 1 && ` · version ${current.version}`} · {current.uploaded_by ?? "Someone"}, {timeFormat.format(new Date(current.uploaded_at))}
       </p>
+      {document.original_held_at && (
+        <p className="ml-6 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <Lock className="size-3" aria-hidden />
+          Original: {document.original_held_at}
+        </p>
+      )}
       {pending === "Uploading…" && (
         <div className="ml-6 h-1.5 overflow-hidden rounded-full bg-muted" role="status" aria-label="Uploading the new version">
           <div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
@@ -287,6 +293,7 @@ function EditForm({ document, folderListId, onDone }: { document: MatterDocument
     const result = await send<{ data: MatterDocument }>("PUT", `/api/documents/${document.id}`, {
       name: fields.name,
       folder: fields.folder.trim() || null,
+      original_held_at: fields.original_held_at.trim() || null,
     });
     setPending(false);
     if (!result.ok) {
@@ -311,6 +318,22 @@ function EditForm({ document, folderListId, onDone }: { document: MatterDocument
           <Input id={`doc-folder-${document.id}`} name="folder" defaultValue={document.folder ?? ""} list={folderListId} maxLength={80} placeholder="No folder" className="h-9" />
           {errors.folder && <p className="text-sm text-destructive">{errors.folder[0]}</p>}
         </div>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`doc-original-${document.id}`}>Original held at (optional)</Label>
+        <Input
+          id={`doc-original-${document.id}`}
+          name="original_held_at"
+          defaultValue={document.original_held_at ?? ""}
+          maxLength={255}
+          placeholder="Vault 2, drawer 1"
+          aria-describedby={`doc-original-${document.id}-help`}
+          className="h-9"
+        />
+        <p id={`doc-original-${document.id}-help`} className="text-xs text-muted-foreground">
+          Where the signed paper is kept, e.g. for an original will.
+        </p>
+        {errors.original_held_at && <p className="text-sm text-destructive">{errors.original_held_at[0]}</p>}
       </div>
       <div className="flex gap-2">
         <Button type="submit" disabled={pending} className="h-9">

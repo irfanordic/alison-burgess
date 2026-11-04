@@ -162,6 +162,34 @@ class DocumentTest extends TestCase
         $this->putJson("/api/documents/{$document->id}", ['name' => ''])->assertJsonValidationErrors('name');
     }
 
+    public function test_where_the_signed_original_is_kept_can_be_recorded_and_cleared(): void
+    {
+        // A scan is only a copy; for a will, the court usually wants the signed paper.
+        $document = $this->upload($this->matter());
+
+        $this->putJson("/api/documents/{$document->id}", ['original_held_at' => 'Vault, drawer 3'])
+            ->assertOk()
+            ->assertJsonPath('data.original_held_at', 'Vault, drawer 3');
+
+        $log = AuditLog::where('action', 'document.updated')->sole();
+        $this->assertSame(['original_held_at' => null], $log->before);
+        $this->assertSame(['original_held_at' => 'Vault, drawer 3'], $log->after);
+
+        $this->putJson("/api/documents/{$document->id}", ['original_held_at' => null])
+            ->assertOk()
+            ->assertJsonPath('data.original_held_at', null);
+    }
+
+    public function test_where_the_original_is_kept_has_a_length_limit(): void
+    {
+        $document = $this->upload($this->matter());
+
+        $this->putJson("/api/documents/{$document->id}", ['original_held_at' => str_repeat('a', 256)])
+            ->assertJsonValidationErrors('original_held_at');
+        $this->putJson("/api/documents/{$document->id}", ['original_held_at' => str_repeat('a', 255)])
+            ->assertOk();
+    }
+
     public function test_archiving_hides_a_document_but_keeps_its_files(): void
     {
         $matter = $this->matter();
@@ -175,6 +203,7 @@ class DocumentTest extends TestCase
 
         $this->post("/api/documents/{$document->id}/versions", ['file' => $this->fixture('medical-certificate.pdf')], ['Accept' => 'application/json'])->assertConflict();
         $this->putJson("/api/documents/{$document->id}", ['name' => 'Back'])->assertConflict();
+        $this->putJson("/api/documents/{$document->id}", ['original_held_at' => 'Vault, drawer 3'])->assertConflict();
     }
 
     public function test_a_closed_matter_can_still_receive_documents(): void

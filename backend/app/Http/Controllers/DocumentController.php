@@ -125,6 +125,7 @@ class DocumentController extends Controller
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:200'],
             'folder' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'original_held_at' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
 
         DB::transaction(function () use ($document, $data) {

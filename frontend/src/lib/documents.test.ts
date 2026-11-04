@@ -3,7 +3,7 @@ import { byFolder, fileKind, formatBytes } from "./documents";
 import type { MatterDocument } from "./types";
 
 function doc(id: number, folder: string | null): MatterDocument {
-  return { id, matter_id: 1, name: `Doc ${id}`, folder, archived: false, versions: [] };
+  return { id, matter_id: 1, name: `Doc ${id}`, folder, original_held_at: null, archived: false, versions: [] };
 }
 
 describe("formatBytes", () => {
