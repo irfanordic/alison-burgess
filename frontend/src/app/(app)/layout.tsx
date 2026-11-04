@@ -1,6 +1,7 @@
 import { Scale } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { GlobalSearch } from "@/components/app-shell/global-search";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { NavLinks } from "@/components/app-shell/nav-links";
 import { ReminderBell } from "@/components/app-shell/reminder-bell";
@@ -62,7 +63,8 @@ async function TopBar() {
         <MobileNav firmName={firmName} abilities={me.abilities} />
         <p className="truncate text-sm font-medium">{firmName}</p>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
+        <GlobalSearch />
         <TimerWidget initial={timer.data?.data ?? null} />
         <ReminderBell initial={reminders.data ?? { unread_count: 0, data: [] }} />
         <UserMenu name={me.user.name} email={me.user.email} role={me.role} />

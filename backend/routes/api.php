@@ -31,6 +31,7 @@ use App\Http\Controllers\RateTierController;
 use App\Http\Controllers\ReceivablesController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ReminderSettingsController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimeEntryController;
@@ -59,6 +60,7 @@ Route::get('/auth/options', [GoogleLoginController::class, 'options']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', MeController::class);
     Route::get('/dashboard', DashboardController::class);
+    Route::get('/search', SearchController::class)->middleware('throttle:60,1');
     Route::get('/calendar', CalendarController::class);
     Route::get('/reminders', [ReminderController::class, 'index']);
     Route::post('/reminders/read-all', [ReminderController::class, 'readAll']);
