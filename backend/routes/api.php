@@ -6,6 +6,8 @@ use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CronController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataExportController;
+use App\Http\Controllers\DataExportDownloadController;
 use App\Http\Controllers\DeadlineController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
@@ -68,6 +70,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/settings/reminders', [ReminderSettingsController::class, 'show']);
     Route::put('/settings/reminders', [ReminderSettingsController::class, 'update']);
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
+    Route::get('/exports', [DataExportController::class, 'index']);
+    Route::post('/exports', [DataExportController::class, 'store'])->middleware('throttle:5,1');
+    Route::post('/exports/{export}/link', [DataExportController::class, 'link']);
     Route::get('/members', [MemberController::class, 'index']);
     Route::post('/invitations', [InvitationController::class, 'store']);
     Route::apiResource('contacts', ContactController::class);
@@ -150,6 +155,12 @@ Route::get('/document-versions/{id}/download', DocumentDownloadController::class
     ->whereNumber('id')
     ->middleware(['signed:relative', 'throttle:60,1'])
     ->name('document-versions.download');
+
+// Like document downloads: the short-lived signature (minted only for an owner, and audited) is the credential.
+Route::get('/exports/{id}/download', DataExportDownloadController::class)
+    ->whereNumber('id')
+    ->middleware(['signed:relative', 'throttle:10,1'])
+    ->name('exports.download');
 
 // Public: the person invited isn't a member yet; the token in the link is the credential.
 Route::middleware('throttle:20,1')

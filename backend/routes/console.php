@@ -2,12 +2,14 @@
 
 use App\Actions\SendDueReminders;
 use App\Jobs\SyncGmailMailbox;
+use App\Models\DataExport;
 use App\Models\GmailAccount;
 use App\Models\User;
 use App\Support\BusinessDate;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -51,3 +53,21 @@ Artisan::command('demo:seed-if-empty', function () {
 
     $this->call('db:seed', ['--force' => true]);
 })->purpose('Add the demo data to a brand-new database (used by the staging server on start)');
+
+Artisan::command('exports:prune', function () {
+    // Every firm's exports at once (a console command has no logged-in firm).
+    $expired = DataExport::withoutGlobalScopes()
+        ->where('status', DataExport::STATUS_READY)
+        ->where('expires_at', '<=', now())
+        ->get();
+
+    foreach ($expired as $export) {
+        Storage::disk($export->disk)->delete($export->path);
+        $export->forceFill(['status' => DataExport::STATUS_EXPIRED, 'path' => null])->save();
+    }
+
+    $this->info("{$expired->count()} expired export(s) deleted.");
+})->purpose('Delete export ZIPs older than '.DataExport::KEEP_DAYS.' days');
+
+// An export is a copy of every client file; it shouldn't sit in storage for long.
+Schedule::command('exports:prune')->daily()->withoutOverlapping();

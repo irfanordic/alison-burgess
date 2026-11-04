@@ -546,3 +546,17 @@ export type SearchResults = {
   documents: { id: number; name: string; folder: string | null; matter: MatterSummary }[];
   tasks: { id: number; title: string; due_on: string | null; done: boolean; matter: MatterSummary }[];
 };
+
+/** GET /api/exports — Settings → Export (owners only). */
+export type DataExport = {
+  id: number;
+  status: "queued" | "running" | "ready" | "failed" | "expired";
+  requested_by: string | null;
+  size: number | null;
+  file_count: number | null;
+  error: string | null;
+  created_at: string;
+  completed_at: string | null;
+  expires_at: string | null;
+  downloadable: boolean;
+};
