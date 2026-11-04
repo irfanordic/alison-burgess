@@ -11,6 +11,7 @@ use App\Support\BusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
@@ -28,8 +29,18 @@ class DashboardController extends Controller
 {
     public const HORIZON_DAYS = 7;
 
-    public function __invoke(): JsonResponse
+    /**
+     * Rows per section. A busy firm can have hundreds of overdue tasks; sending and
+     * drawing all of them made the page slow on a phone (lesson 24), and nobody reads
+     * past the first screenful. `counts` keeps the real totals; ?all=overdue lifts the cap.
+     */
+    public const SECTION_LIMIT = 50;
+
+    public const SECTIONS = ['pinned', 'overdue', 'today_items', 'upcoming'];
+
+    public function __invoke(Request $request): JsonResponse
     {
+        $request->validate(['all' => ['nullable', 'string', 'in:'.implode(',', self::SECTIONS)]]);
         $today = CarbonImmutable::parse(BusinessDate::today());
         $horizon = $today->addDays(self::HORIZON_DAYS)->toDateString();
         $openMatter = fn (Builder $query) => $query->where('status', Matter::STATUS_OPEN);
@@ -77,12 +88,26 @@ class DashboardController extends Controller
         [$pinned, $rest] = $deadlines->partition(fn (array $item) => $item['matter']['practice_area'] === PracticeArea::MentalHealth->value);
         $rest = $rest->concat($events)->concat($tasks);
 
-        return response()->json([
-            'today' => $today->toDateString(),
+        $sections = [
             'pinned' => $this->sorted($pinned),
             'overdue' => $this->sorted($rest->filter(fn (array $item) => $item['days_until'] < 0)),
             'today_items' => $this->sorted($rest->filter(fn (array $item) => $item['days_until'] === 0)),
             'upcoming' => $this->sorted($rest->filter(fn (array $item) => $item['days_until'] > 0)),
+        ];
+
+        $counts = [];
+        foreach ($sections as $section => $items) {
+            $counts[$section] = count($items);
+            if ($request->query('all') !== $section) {
+                $sections[$section] = array_slice($items, 0, self::SECTION_LIMIT);
+            }
+        }
+
+        return response()->json([
+            'today' => $today->toDateString(),
+            'counts' => $counts,
+            'limit' => self::SECTION_LIMIT,
+            ...$sections,
         ]);
     }
 

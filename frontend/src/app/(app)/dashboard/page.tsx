@@ -10,21 +10,29 @@ import { clock } from "@/lib/calendar";
 import { countdown, formatDate, shortDate } from "@/lib/dates";
 import { deadlineStatusBadge } from "@/lib/deadlines";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
-import type { Dashboard as DashboardData, DashboardItem, DeadlineStatus } from "@/lib/types";
+import type { Dashboard as DashboardData, DashboardItem, DashboardSection, DeadlineStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard · Alison Burgess" };
 
-export default function DashboardPage() {
+const SECTIONS: DashboardSection[] = ["pinned", "overdue", "today_items", "upcoming"];
+
+export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <Suspense fallback={<DashboardSkeleton />}>
-      <Dashboard />
+      <Dashboard searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Dashboard() {
-  const [me, { data }] = await Promise.all([getCurrentUser(), backendGet<DashboardData>("/api/dashboard")]);
+async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
+  const params = await searchParams;
+  // ?all=overdue shows every overdue item; otherwise each section shows the first 50.
+  const all = SECTIONS.find((section) => section === params.all) ?? null;
+  const [me, { data }] = await Promise.all([
+    getCurrentUser(),
+    backendGet<DashboardData>(`/api/dashboard${all ? `?all=${all}` : ""}`),
+  ]);
   const canManageTeam = me.abilities.includes("manage-members");
   const nothingDue = data && !data.pinned.length && !data.overdue.length && !data.today_items.length && !data.upcoming.length;
 
@@ -47,14 +55,15 @@ async function Dashboard() {
             <p className="text-sm text-muted-foreground">Always on top: someone is held in a hospital, and the hearing comes within days.</p>
           </div>
           <ItemList items={data.pinned} />
+          <MoreLink section="pinned" data={data} all={all} />
         </section>
       )}
 
       {data && (
         <div className="grid gap-6 xl:grid-cols-3">
-          <Bucket title="Overdue" items={data.overdue} accent="border-l-destructive" empty="Nothing overdue." />
-          <Bucket title="Today" items={data.today_items} accent="border-l-amber-500" empty="Nothing due today." />
-          <Bucket title="Next 7 days" items={data.upcoming} accent="border-l-primary/40" empty="Nothing due this week." />
+          <Bucket title="Overdue" section="overdue" data={data} all={all} accent="border-l-destructive" empty="Nothing overdue." />
+          <Bucket title="Today" section="today_items" data={data} all={all} accent="border-l-amber-500" empty="Nothing due today." />
+          <Bucket title="Next 7 days" section="upcoming" data={data} all={all} accent="border-l-primary/40" empty="Nothing due this week." />
         </div>
       )}
       {nothingDue && <p className="text-sm text-muted-foreground">Nothing needs you in the next 7 days.</p>}
@@ -106,15 +115,37 @@ function SetupCard(props: { href: string; icon: React.ReactNode; title: string; 
   );
 }
 
-function Bucket({ title, items, accent, empty }: { title: string; items: DashboardItem[]; accent: string; empty: string }) {
+type SectionProps = { section: DashboardSection; data: DashboardData; all: DashboardSection | null };
+
+function Bucket({ title, section, data, all, accent, empty }: SectionProps & { title: string; accent: string; empty: string }) {
   const id = `bucket-${title.toLowerCase().replaceAll(" ", "-")}`;
+  const items = data[section];
   return (
     <section aria-labelledby={id} className={cn("space-y-3 border-l-4 pl-4", accent)}>
       <h2 id={id} className="font-semibold">
-        {title} <span className="text-sm font-normal text-muted-foreground">({items.length})</span>
+        {title} <span className="text-sm font-normal text-muted-foreground">({data.counts[section]})</span>
       </h2>
       {items.length ? <ItemList items={items} /> : <p className="text-sm text-muted-foreground">{empty}</p>}
+      <MoreLink section={section} data={data} all={all} />
     </section>
+  );
+}
+
+/** "Show all 399" under a section that was cut at the limit; "Show fewer" when it's open. */
+function MoreLink({ section, data, all }: SectionProps) {
+  const total = data.counts[section];
+  if (all === section) {
+    return (
+      <Link href="/dashboard" scroll={false} className="block text-sm underline underline-offset-4">
+        Show fewer
+      </Link>
+    );
+  }
+  if (total <= data[section].length) return null;
+  return (
+    <Link href={`/dashboard?all=${section}`} scroll={false} className="block text-sm underline underline-offset-4">
+      Show all {total}
+    </Link>
   );
 }
 

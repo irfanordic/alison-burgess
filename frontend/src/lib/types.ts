@@ -237,8 +237,13 @@ export type DashboardItem = {
 };
 
 /** Shape of GET /api/dashboard */
+export type DashboardSection = "pinned" | "overdue" | "today_items" | "upcoming";
+
 export type Dashboard = {
   today: string;
+  /** Real totals; each list below holds at most `limit` items unless ?all=<section>. */
+  counts: Record<DashboardSection, number>;
+  limit: number;
   pinned: DashboardItem[];
   overdue: DashboardItem[];
   today_items: DashboardItem[];

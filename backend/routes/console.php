@@ -6,6 +6,7 @@ use App\Models\DataExport;
 use App\Models\GmailAccount;
 use App\Models\User;
 use App\Support\BusinessDate;
+use Database\Seeders\LoadTestSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -71,3 +72,24 @@ Artisan::command('exports:prune', function () {
 
 // An export is a copy of every client file; it shouldn't sit in storage for long.
 Schedule::command('exports:prune')->daily()->withoutOverlapping();
+
+Artisan::command('perf:seed {--matters=2000 : How many matters the fictional firm gets}', function () {
+    // Thousands of fake rows: never on a server real people use.
+    if (app()->environment(['production', 'staging'])) {
+        $this->error('perf:seed only runs on a development machine.');
+
+        return 1;
+    }
+    if (User::where('email', LoadTestSeeder::OWNER_EMAIL)->exists()) {
+        $this->info('The load-test firm already exists. Log in as '.LoadTestSeeder::OWNER_EMAIL.'.');
+
+        return 0;
+    }
+
+    $matters = (int) $this->option('matters');
+    $started = microtime(true);
+    (new LoadTestSeeder($matters))->run();
+    $this->info(sprintf('Created a firm with %d matters in %.0fs. Log in as %s / %s.', $matters, microtime(true) - $started, LoadTestSeeder::OWNER_EMAIL, LoadTestSeeder::PASSWORD));
+
+    return 0;
+})->purpose('Create a big fictional firm (2,000 matters) for performance testing');
