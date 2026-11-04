@@ -121,7 +121,7 @@ function Bucket({ title, section, data, all, accent, empty }: SectionProps & { t
   const id = `bucket-${title.toLowerCase().replaceAll(" ", "-")}`;
   const items = data[section];
   return (
-    <section aria-labelledby={id} className={cn("space-y-3 border-l-4 pl-4", accent)}>
+    <section aria-labelledby={id} className={cn("min-w-0 space-y-3 border-l-4 pl-4", accent)}>
       <h2 id={id} className="font-semibold">
         {title} <span className="text-sm font-normal text-muted-foreground">({data.counts[section]})</span>
       </h2>
@@ -172,9 +172,10 @@ function ItemRow({ item }: { item: DashboardItem }) {
       href={`/matters/${item.matter.id}`}
       className="block rounded-lg border bg-card p-3 text-sm outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <p className="font-medium">
+      {/* flex-wrap: on a very narrow screen (or 400% zoom) the date drops below instead of pushing the page sideways. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="min-w-40 flex-1 space-y-1">
+          <p className="font-medium [overflow-wrap:anywhere]">
             <span className="mr-1.5 text-xs font-normal uppercase tracking-wide text-muted-foreground">{label}</span>
             {item.title}
           </p>
@@ -188,7 +189,7 @@ function ItemRow({ item }: { item: DashboardItem }) {
             {item.assignee && <Badge variant="secondary">{item.assignee}</Badge>}
           </div>
         </div>
-        <p className="shrink-0 text-right">
+        <p className="ml-auto shrink-0 text-right">
           {item.due_on ? (
             <>
               <span className="block font-medium">

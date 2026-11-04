@@ -30,7 +30,7 @@ async function SearchBody({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <div className="space-y-6">
-      <Form action="/search" role="search" className="relative max-w-lg">
+      <Form action="/search" role="search" aria-label="Search everything" className="relative max-w-lg">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input
           name="q"

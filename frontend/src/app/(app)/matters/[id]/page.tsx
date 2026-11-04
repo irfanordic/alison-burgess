@@ -104,7 +104,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
         <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Deadlines</CardTitle>
+              <CardTitle className="text-base"><h2>Deadlines</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <DeadlinesPanel
@@ -120,7 +120,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Hearings &amp; meetings</CardTitle>
+              <CardTitle className="text-base"><h2>Hearings &amp; meetings</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <EventsPanel
@@ -135,7 +135,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Tasks</CardTitle>
+              <CardTitle className="text-base"><h2>Tasks</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <TasksPanel
@@ -150,7 +150,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Time</CardTitle>
+              <CardTitle className="text-base"><h2>Time</h2></CardTitle>
             </CardHeader>
             <CardContent>
               {/* Not tied to isOpen either: the closing letter is still work to log. */}
@@ -167,7 +167,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
           {canSeeBilling && billing.status === 200 && billing.data && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Billing</CardTitle>
+                <CardTitle className="text-base"><h2>Billing</h2></CardTitle>
               </CardHeader>
               <CardContent>
                 <BillingPanel key={JSON.stringify(billing.data)} matterId={matter.id} payer={matter.payer_type} initial={billing.data} />
@@ -177,7 +177,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Documents</CardTitle>
+              <CardTitle className="text-base"><h2>Documents</h2></CardTitle>
             </CardHeader>
             <CardContent>
               {/* Not tied to isOpen: a closed matter still receives the final decree or the signed will. */}
@@ -192,7 +192,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Emails</CardTitle>
+              <CardTitle className="text-base"><h2>Emails</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <EmailsPanel
@@ -206,7 +206,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">People involved</CardTitle>
+              <CardTitle className="text-base"><h2>People involved</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <ParticipantsPanel matterId={matter.id} participants={matter.participants ?? []} editable={isOpen} />
@@ -217,7 +217,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Stage</CardTitle>
+              <CardTitle className="text-base"><h2>Stage</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <StagePanel
@@ -232,7 +232,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Details</CardTitle>
+              <CardTitle className="text-base"><h2>Details</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <dl className="space-y-3 text-sm">
@@ -249,7 +249,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{isOpen ? "Finish" : "Closed"}</CardTitle>
+              <CardTitle className="text-base"><h2>{isOpen ? "Finish" : "Closed"}</h2></CardTitle>
             </CardHeader>
             <CardContent className="text-sm">
               {isOpen ? (
