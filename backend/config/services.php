@@ -34,6 +34,9 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/').'/backend/gmail/callback'),
+        // "Sign in with Google" uses the same OAuth client with its own return address
+        // (add both addresses to the client's "Authorized redirect URIs").
+        'login_redirect' => env('GOOGLE_LOGIN_REDIRECT_URI', rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/').'/backend/auth/google/callback'),
     ],
 
     'gmail' => [
