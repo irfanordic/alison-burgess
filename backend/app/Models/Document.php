@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'folder'])]
+#[Fillable(['name', 'folder', 'original_held_at'])]
 class Document extends Model
 {
     use BelongsToFirm;

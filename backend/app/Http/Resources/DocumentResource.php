@@ -22,6 +22,7 @@ class DocumentResource extends JsonResource
             'matter_id' => $this->matter_id,
             'name' => $this->name,
             'folder' => $this->folder,
+            'original_held_at' => $this->original_held_at,
             'archived' => $this->isArchived(),
             // Newest first; versions[0] is the current file.
             'versions' => $this->versions->map(fn (DocumentVersion $version) => [
