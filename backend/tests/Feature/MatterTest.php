@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\ConflictCheck;
 use App\Models\Contact;
+use App\Models\Deadline;
 use App\Models\Matter;
 use App\Models\User;
 use App\Support\BusinessDate;
@@ -222,5 +223,59 @@ class MatterTest extends TestCase
 
         // "Tomorrow" in Boston is still rejected, even though UTC already says Oct 30.
         $this->open(['opened_on' => '2026-10-30'])->assertJsonValidationErrors(['opened_on']);
+    }
+
+    public function test_before_closing_you_see_what_is_still_open(): void
+    {
+        $matter = $this->matter(['payer_type' => 'private_hourly']);
+        $today = BusinessDate::today();
+        $deadline = fn (?string $due) => (new Deadline(['title' => 'File inventory', 'owner' => 'us', 'due_on' => $due]))->forceFill(['firm_id' => $matter->firm_id, 'matter_id' => $matter->id])->save();
+        $deadline(BusinessDate::now()->addDays(5)->format('Y-m-d'));
+        $deadline(null); // waiting for a date still counts
+        $deadline(BusinessDate::now()->subDays(5)->format('Y-m-d')); // already past: not "still ahead"
+        $this->postJson("/api/matters/{$matter->id}/tasks", ['title' => 'Send closing letter'])->assertCreated();
+        $this->postJson("/api/matters/{$matter->id}/events", ['kind' => 'hearing', 'title' => 'Final hearing', 'date' => BusinessDate::now()->addDays(3)->format('Y-m-d')])->assertCreated();
+        $this->postJson('/api/time-entries', ['matter_id' => $matter->id, 'worked_on' => $today, 'minutes' => 30, 'description' => 'Final review', 'billable' => true])->assertCreated();
+        $this->postJson('/api/timer', ['matter_id' => $matter->id])->assertCreated();
+
+        $this->getJson("/api/matters/{$matter->id}/close-check")
+            ->assertOk()
+            ->assertJsonPath('data.upcoming_deadlines', 2)
+            ->assertJsonPath('data.open_tasks', 1)
+            ->assertJsonPath('data.upcoming_events', 1)
+            ->assertJsonPath('data.running_timers', 1)
+            ->assertJsonPath('data.unbilled_minutes', 30)
+            // A paralegal doesn't see money.
+            ->assertJsonPath('data.unbilled_cents', null)
+            ->assertJsonPath('data.draft_invoices', null);
+
+        $lawyer = $this->member(Role::Lawyer, $this->paralegal->currentFirm);
+        $this->actingAs($lawyer)->getJson("/api/matters/{$matter->id}/close-check")
+            ->assertJsonPath('data.draft_invoices', 0)
+            ->assertJsonPath('data.unbilled_cents', fn ($cents) => is_int($cents)); // no rate set up in tests, so $0, but a number
+    }
+
+    public function test_a_closed_matter_can_be_reopened(): void
+    {
+        $matter = $this->matter();
+        $this->postJson("/api/matters/{$matter->id}/close", ['closing_reason' => 'Petition dismissed'])->assertOk();
+
+        $this->postJson("/api/matters/{$matter->id}/reopen")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'open')
+            ->assertJsonPath('data.closing_reason', null)
+            ->assertJsonPath('data.closed_on', null);
+
+        $log = AuditLog::where('action', 'matter.reopened')->sole();
+        $this->assertSame('Petition dismissed', $log->before['closing_reason']);
+        $this->postJson("/api/matters/{$matter->id}/reopen")->assertConflict();
+    }
+
+    public function test_another_firms_matter_cannot_be_checked_or_reopened(): void
+    {
+        $theirs = Matter::factory()->for($this->member(Role::Owner)->currentFirm)->create();
+
+        $this->getJson("/api/matters/{$theirs->id}/close-check")->assertNotFound();
+        $this->postJson("/api/matters/{$theirs->id}/reopen")->assertNotFound();
     }
 }

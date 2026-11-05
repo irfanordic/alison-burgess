@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Actions\MoveMatterToStage;
+use App\Enums\InvoiceStatus;
 use App\Enums\ParticipantRole;
 use App\Enums\PracticeArea;
 use App\Http\Requests\MatterRequest;
 use App\Http\Resources\MatterResource;
 use App\Models\Matter;
 use App\Models\Stage;
+use App\Models\TimeEntry;
+use App\Models\Timer;
 use App\Support\Audit;
 use App\Support\BusinessDate;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class MatterController extends Controller
@@ -127,6 +131,51 @@ class MatterController extends Controller
             ])->save();
 
             Audit::record('matter.closed', $matter, after: Arr::only($matter->getAttributes(), ['closing_reason', 'closed_on']));
+        });
+
+        return MatterResource::make($this->loadDetail($matter))->response();
+    }
+
+    /**
+     * GET /api/matters/{matter}/close-check — what's still open, shown before closing.
+     *
+     * Closing hides the matter's deadlines and tasks from the dashboard and makes them
+     * read-only, so the person closing it should see what they'd be leaving behind.
+     * It warns; it doesn't block (a dismissed case can leave a hearing nobody attends).
+     */
+    public function closeCheck(Request $request, Matter $matter): JsonResponse
+    {
+        $today = BusinessDate::today();
+        $seesBilling = Gate::allows('view-billing');
+
+        $unbilledTime = $matter->timeEntries()->where('billable', true)->whereNull('invoice_id')->get(['minutes', 'rate_cents']);
+        $unbilledExpenses = (int) $matter->expenses()->where('billable', true)->whereNull('invoice_id')->sum('amount_cents');
+
+        return response()->json(['data' => [
+            'upcoming_deadlines' => $matter->deadlines()->where(fn ($query) => $query->whereNull('due_on')->orWhere('due_on', '>=', $today))->count(),
+            'open_tasks' => $matter->tasks()->whereNull('completed_at')->count(),
+            'upcoming_events' => $matter->events()->whereNull('cancelled_at')->where('date', '>=', $today)->count(),
+            'running_timers' => Timer::query()->where('matter_id', $matter->id)->count(),
+            'unbilled_minutes' => (int) $unbilledTime->sum('minutes'),
+            // Money only for people who may see billing.
+            'unbilled_cents' => $seesBilling ? $unbilledTime->sum(fn (TimeEntry $entry) => $entry->amountCents()) + $unbilledExpenses : null,
+            'draft_invoices' => $seesBilling ? $matter->invoices()->where('status', InvoiceStatus::Draft)->count() : null,
+        ]]);
+    }
+
+    /** POST /api/matters/{matter}/reopen — cases come back: an appeal, a post-decree motion, a new filing. */
+    public function reopen(Request $request, Matter $matter): JsonResponse
+    {
+        if ($matter->isOpen()) {
+            return response()->json(['message' => 'This matter is already open.'], 409);
+        }
+
+        DB::transaction(function () use ($matter) {
+            $before = Arr::only($matter->getAttributes(), ['closing_reason', 'closed_on']);
+            $matter->forceFill(['status' => Matter::STATUS_OPEN, 'closing_reason' => null, 'closed_on' => null])->save();
+
+            // The old reason and date stay in the audit log.
+            Audit::record('matter.reopened', $matter, before: $before);
         });
 
         return MatterResource::make($this->loadDetail($matter))->response();

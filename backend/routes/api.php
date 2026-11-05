@@ -78,7 +78,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('contacts', ContactController::class);
     Route::apiResource('conflict-checks', ConflictCheckController::class)->only(['index', 'store', 'show']);
     Route::apiResource('matters', MatterController::class)->except('destroy');
+    Route::get('/matters/{matter}/close-check', [MatterController::class, 'closeCheck']);
     Route::post('/matters/{matter}/close', [MatterController::class, 'close']);
+    Route::post('/matters/{matter}/reopen', [MatterController::class, 'reopen']);
     Route::post('/matters/{matter}/stage', [PipelineController::class, 'move']);
     Route::get('/pipelines/{practiceArea}', [PipelineController::class, 'show']);
     Route::put('/stages/order', [StageController::class, 'reorder']);
