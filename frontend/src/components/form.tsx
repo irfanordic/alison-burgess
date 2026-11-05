@@ -9,24 +9,29 @@ type FieldProps = ComponentProps<"input"> & {
   label: string;
   name: string;
   error?: string[];
+  /** Something to sit inside the right edge of the input, like a show-password button. */
+  trailing?: ReactNode;
 };
 
 /** Label + input + first validation error from Laravel, wired up for screen readers. */
-export function Field({ label, name, error, id, ...input }: FieldProps) {
+export function Field({ label, name, error, id, trailing, ...input }: FieldProps) {
   const inputId = id ?? name;
   const errorId = error?.length ? `${inputId}-error` : undefined;
 
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={inputId}>{label}</Label>
-      <Input
-        id={inputId}
-        name={name}
-        aria-invalid={errorId ? true : undefined}
-        aria-describedby={errorId}
-        className="h-9"
-        {...input}
-      />
+      <div className="relative">
+        <Input
+          id={inputId}
+          name={name}
+          aria-invalid={errorId ? true : undefined}
+          aria-describedby={errorId}
+          className={trailing ? "h-9 pr-9" : "h-9"}
+          {...input}
+        />
+        {trailing && <div className="absolute inset-y-0 right-0 flex items-center pr-1">{trailing}</div>}
+      </div>
       {errorId && (
         <p id={errorId} className="text-sm text-destructive">
           {error![0]}
