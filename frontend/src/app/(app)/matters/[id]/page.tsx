@@ -17,6 +17,7 @@ import { DocumentsPanel } from "./documents-panel";
 import { EmailsPanel } from "./emails-panel";
 import { EventsPanel } from "./events-panel";
 import { ParticipantsPanel } from "./participants-panel";
+import { ReopenMatterButton } from "./reopen-matter-button";
 import { StagePanel } from "./stage-panel";
 import { TasksPanel } from "./tasks-panel";
 import { TimePanel } from "./time-panel";
@@ -255,9 +256,12 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
               {isOpen ? (
                 <CloseMatterForm matterId={matter.id} />
               ) : (
-                <p>
-                  {matter.closing_reason} · {matter.closed_on && dateFormat.format(new Date(matter.closed_on))}
-                </p>
+                <div className="space-y-3">
+                  <p>
+                    {matter.closing_reason} · {matter.closed_on && dateFormat.format(new Date(matter.closed_on))}
+                  </p>
+                  <ReopenMatterButton matterId={matter.id} />
+                </div>
               )}
             </CardContent>
           </Card>

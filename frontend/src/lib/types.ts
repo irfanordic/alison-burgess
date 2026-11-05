@@ -457,6 +457,18 @@ export type Receivables = {
 };
 
 /** Shape of GET /api/matters/{id}/billing */
+/** Shape of GET /api/matters/{id}/close-check → data: what's still open before closing. */
+export type MatterCloseCheck = {
+  upcoming_deadlines: number;
+  open_tasks: number;
+  upcoming_events: number;
+  running_timers: number;
+  unbilled_minutes: number;
+  /** null for people who can't see billing. */
+  unbilled_cents: number | null;
+  draft_invoices: number | null;
+};
+
 export type MatterBilling = {
   can_invoice: boolean;
   why_not: string | null;
