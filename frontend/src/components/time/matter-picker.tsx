@@ -8,10 +8,10 @@ import type { Matter, Paginated } from "@/lib/types";
 
 export type PickedMatter = Pick<Matter, "id" | "reference" | "title" | "payer_type">;
 
-type Props = { value: PickedMatter | null; onChange: (matter: PickedMatter | null) => void; error?: string[] };
+type Props = { value: PickedMatter | null; onChange: (matter: PickedMatter | null) => void; error?: string[]; autoFocus?: boolean };
 
 /** Search-as-you-type over the firm's matters (open and closed), by title, reference, docket or client. */
-export function MatterPicker({ value, onChange, error }: Props) {
+export function MatterPicker({ value, onChange, error, autoFocus }: Props) {
   const id = useId();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PickedMatter[]>([]);
@@ -75,6 +75,7 @@ export function MatterPicker({ value, onChange, error }: Props) {
         }}
         placeholder="Type a client, title or reference…"
         autoComplete="off"
+        autoFocus={autoFocus}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className="h-9"

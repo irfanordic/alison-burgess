@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DetailSkeleton } from "@/components/loading/skeletons";
+import { StartTimerButton } from "@/components/time/start-timer-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,9 +95,16 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
               <Badge variant={isOpen ? "default" : "secondary"}>{isOpen ? "Open" : "Closed"}</Badge>
             </h1>
           </div>
-          <Link href={`/matters/${matter.id}/edit`} className={buttonVariants({ variant: "outline", className: "h-9" })}>
-            <Pencil /> Edit
-          </Link>
+          <div className="flex flex-wrap items-start gap-2">
+            {/* Time is logged on closed matters too (the closing letter is still work). */}
+            <StartTimerButton
+              matter={{ id: matter.id, reference: matter.reference, title: matter.title, payer_type: matter.payer_type }}
+              initialTimer={timer.data?.data ?? null}
+            />
+            <Link href={`/matters/${matter.id}/edit`} className={buttonVariants({ variant: "outline", className: "h-9" })}>
+              <Pencil /> Edit
+            </Link>
+          </div>
         </div>
       </div>
 

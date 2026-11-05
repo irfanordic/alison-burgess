@@ -12,7 +12,7 @@ export default function TimePage({ searchParams }: PageProps<"/time">) {
     <div className="max-w-4xl space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Time</h1>
-        <p className="text-sm text-muted-foreground">A week of logged time, day by day. Start a timer from any matter, or log time here.</p>
+        <p className="text-sm text-muted-foreground">A week of logged time, day by day. Start a timer from the top bar or any matter, or log time here.</p>
       </div>
       <Suspense fallback={<CardsSkeleton label="Loading time…" cards={2} lines={4} />}>
         <Sheet searchParams={searchParams} />
