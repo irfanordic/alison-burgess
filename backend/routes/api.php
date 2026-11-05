@@ -105,6 +105,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/email-filings/{filing}', [EmailFilingController::class, 'show']);
     Route::post('/email-filings/{filing}/file', [EmailFilingController::class, 'file']);
     Route::post('/email-filings/{filing}/dismiss', [EmailFilingController::class, 'dismiss']);
+    Route::post('/email-filings/{filing}/unfile', [EmailFilingController::class, 'unfile']);
     Route::get('/matters/{matter}/time-entries', [TimeEntryController::class, 'forMatter']);
     Route::apiResource('time-entries', TimeEntryController::class)->except('show')->parameters(['time-entries' => 'timeEntry']);
     Route::get('/timer', [TimerController::class, 'show']);

@@ -110,6 +110,42 @@ class EmailFilingTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'email.dismissed')->count());
     }
 
+    public function test_a_filed_thread_can_be_unfiled_by_anyone_in_the_firm(): void
+    {
+        $filing = $this->filing(EmailFilingStatus::Filed);
+        $colleague = $this->member(Role::Paralegal, $this->lawyer->currentFirm);
+        $this->actingAs($colleague); // filed means shared: not only the mailbox owner can take it off
+
+        $this->postJson("/api/email-filings/{$filing->id}/unfile")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'dismissed')
+            ->assertJsonPath('data.decided_by', $colleague->name);
+
+        $this->getJson("/api/matters/{$this->matter->id}/emails")->assertJsonCount(0, 'data');
+        $log = AuditLog::where('action', 'email.unfiled')->sole();
+        $this->assertSame([$colleague->id, $this->matter->id, $filing->id], [$log->user_id, $log->subject_id, $log->metadata['email_filing_id']]);
+    }
+
+    public function test_only_filed_threads_can_be_unfiled(): void
+    {
+        $suggestion = $this->filing();
+        $this->actingAs($this->lawyer);
+
+        $this->postJson("/api/email-filings/{$suggestion->id}/unfile")->assertConflict();
+        $this->assertSame(EmailFilingStatus::Suggested, $suggestion->fresh()->status);
+
+        // Someone else's suggestion isn't even visible to a colleague.
+        $this->actingAs($this->member(Role::Paralegal, $this->lawyer->currentFirm));
+        $this->postJson("/api/email-filings/{$suggestion->id}/unfile")->assertNotFound();
+
+        // And another firm's filed thread is invisible too.
+        $suggestion->forceFill(['status' => EmailFilingStatus::Filed])->save();
+        $this->actingAs($this->member(Role::Owner));
+        $this->postJson("/api/email-filings/{$suggestion->id}/unfile")->assertNotFound();
+        $this->assertSame(EmailFilingStatus::Filed, $suggestion->fresh()->status);
+        $this->assertSame(0, AuditLog::withoutGlobalScopes()->where('action', 'email.unfiled')->count());
+    }
+
     public function test_a_filed_thread_cant_be_decided_again(): void
     {
         $filing = $this->filing(EmailFilingStatus::Filed);
