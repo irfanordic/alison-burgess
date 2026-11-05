@@ -2,8 +2,10 @@
 
 use App\Actions\SendDueReminders;
 use App\Jobs\SyncGmailMailbox;
+use App\Mcp\Servers\FirmServer;
 use App\Models\GmailAccount;
 use App\Models\User;
+use App\Support\Audit;
 use App\Support\BusinessDate;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -51,3 +53,30 @@ Artisan::command('demo:seed-if-empty', function () {
 
     $this->call('db:seed', ['--force' => true]);
 })->purpose('Add the demo data to a brand-new database (used by the staging server on start)');
+
+// Until the "Connect Claude" sign-in screen exists (MCP part 2), this is how to get an
+// access token for the MCP server. The token is shown once; only its hash is stored.
+Artisan::command('mcp:token {email} {--revoke : Delete this user’s MCP tokens instead}', function (string $email) {
+    $user = User::query()->where('email', $email)->first();
+
+    if ($user === null || $user->currentRole() === null) {
+        $this->error("No firm member with the email {$email}.");
+
+        return 1;
+    }
+
+    if ($this->option('revoke')) {
+        $count = $user->tokens()->where('name', 'mcp')->delete();
+        Audit::record('mcp.tokens_revoked', $user, metadata: ['count' => $count], actor: $user);
+        $this->info("{$count} MCP token(s) revoked for {$email}.");
+
+        return 0;
+    }
+
+    $token = $user->createToken('mcp', [FirmServer::TOKEN_ABILITY]);
+    Audit::record('mcp.token_issued', $user, actor: $user);
+    $this->info("MCP token for {$email} (copy it now, it won't be shown again):");
+    $this->line($token->plainTextToken);
+
+    return 0;
+})->purpose('Issue (or revoke) an access token for the MCP server');
