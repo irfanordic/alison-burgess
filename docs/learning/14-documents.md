@@ -80,6 +80,33 @@ PHP's limits can't be changed by the app at runtime, so `composer serve` starts 
 ### Encryption at rest
 "Encrypted at rest" means the bytes on disk are encrypted, so a stolen disk or a leaked backup is unreadable without the key. In production the `documents` disk switches to S3 with `ServerSideEncryption: AES256`: the bucket encrypts each file as it's written and decrypts it for us on read. Locally, files sit unencrypted in `storage/app/private/documents/` (gitignored), which is fine because dev data is fictional. *In transit* (TLS/HTTPS) is the other half, and is a deploy setting.
 
+## 🔦 Syntax spotlight: `Storage::disk()` and `$file->store()`
+
+**What it is.** Laravel's file-storage layer. The same code saves files to a folder on your laptop or to an S3 bucket in production. Only the config changes.
+
+```php
+// app/Http/Controllers/DocumentController.php
+'path' => $file->store("firm-{$matter->firm_id}/matter-{$matter->id}", self::DISK),   // save the upload
+Storage::disk(self::DISK)->delete($stored['path']);                                    // undo if the DB failed
+```
+
+**How it works.**
+- A **disk** is a named storage location defined in `config/filesystems.php`. Ours is called `documents`: a local folder in development, an encrypted S3 bucket in production.
+- `$file->store($folder, $disk)` saves an uploaded file under a **random file name** in that folder and returns the path (`firm-1/matter-5/a8Fk…Q2.pdf`). That random name is the path-traversal protection described above.
+- `Storage::disk('documents')` gives you that disk, ready to use.
+
+**Common methods:**
+| Call | Does |
+|---|---|
+| `->put($path, $contents)` | write a file |
+| `->get($path)` | read it |
+| `->exists($path)` | is it there? |
+| `->delete($path)` | remove it |
+| `->download($path, $name)` | an HTTP response that downloads it under `$name` |
+| `->temporaryUrl($path, now()->addMinutes(5))` | a time-limited link straight to the file (built for S3; we sign our own API link instead, see above) |
+
+**In tests:** `Storage::fake('documents')` swaps the disk for a throwaway folder, so tests never touch real files. Then `Storage::disk('documents')->assertExists($path)` checks the result.
+
 ## Before this ships (deploy checklist)
 - Install `league/flysystem-aws-s3-v3`, create a **private** bucket (block all public access), set `DOCUMENTS_DRIVER=s3` and the AWS keys. Add a test that a file in the bucket is not readable without a signed link.
 - Raise PHP's `upload_max_filesize`/`post_max_size` (and the web server's body limit, e.g. nginx `client_max_body_size`) on the production server.

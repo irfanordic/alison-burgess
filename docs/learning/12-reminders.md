@@ -70,6 +70,38 @@ All tests passed. Then I ran the job on the demo data and **read the email**: "D
 
 ---
 
+## 🔦 Syntax spotlight: queued jobs (`implements ShouldQueue`, `::dispatch()`)
+
+**What it is.** A **job** is a small class that does one piece of work *later*, in a background worker, instead of during the web request.
+
+```php
+// app/Jobs/SendReminderEmail.php
+class SendReminderEmail implements ShouldQueue    // "run me on the queue, not right now"
+{
+    use Queueable;
+
+    public int $tries = 3;               // try up to 3 times
+    public array $backoff = [60, 300];   // wait 1 min, then 5 min, between tries
+
+    public function __construct(public int $reminderId) {}   // what the job needs, saved with it
+
+    public function handle(): void { /* send the email */ }
+
+    public function failed(?Throwable $exception): void { /* all tries failed: log loudly */ }
+}
+
+// app/Actions/SendDueReminders.php
+SendReminderEmail::dispatch($reminder->id);   // put it on the queue and move on
+```
+
+**How it works.** `dispatch()` saves the job (its class and constructor values) as a row in the `jobs` table and returns immediately. A separate process, `php artisan queue:work`, picks up rows one by one and calls `handle()`. If `handle()` throws, the job goes back on the queue until `$tries` runs out, and then `failed()` runs.
+
+**Why bother:** sending email can take seconds or fail outright. Done during a request, a slow mail provider makes the page slow, and a failure loses the email. On a queue it retries by itself and never blocks anyone.
+
+**Pass IDs, not whole objects** (`$reminderId`). The job might run minutes later, so it should load fresh data then. Keeping client details out of the job row matters too.
+
+**Close relatives:** the **scheduler** (`Schedule::command('reminders:send')…` in `routes/console.php`) decides *when* to run things, and the queue decides *where* they run. `Queue::fake()` plus `Queue::assertPushed(SendReminderEmail::class)` test a dispatch without sending anything.
+
 ## Git: resolving a merge conflict (what happened to PR #12)
 
 **What happened.** PR #13 (loading states) was merged into `main` while PR #12 was open. Both added a new function at the **end of** `dashboard/page.tsx`. Git merges line by line. When both sides change the *same lines*, it stops and asks a human.

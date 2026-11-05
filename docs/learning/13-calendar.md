@@ -55,6 +55,27 @@ Vitest is a **dev dependency** (`pnpm add -D`): it's used to build and test, and
 ### A test for the demo data
 `DemoSeederTest` runs the whole seeder in the test database. Demo data is the first thing a new person (or the design partner) sees. If a change breaks the seeder, it's better to find out in CI than in the middle of a demo.
 
+## 🔦 Syntax spotlight: `Intl.DateTimeFormat`
+
+**What it is.** The browser's (and Node's) built-in way to turn a date into readable text in any language and time zone. No library needed.
+
+```ts
+// src/app/(app)/calendar/page.tsx
+const monthTitle = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+monthTitle.format(new Date("2026-11-01"));   // "November 2026"
+
+const dayTitle = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+dayTitle.format(new Date("2026-11-04"));     // "Wednesday, November 4"
+```
+
+**How it works.** The first argument is the **locale** (language and region: `"en-US"`, `"en-GB"`, `"es"`). The second lists which parts to show (`weekday`, `day`, `month`, `year`, `hour`…) and how (`"long"`, `"short"`, `"numeric"`), or a shortcut like `{ dateStyle: "medium" }`.
+
+**Why `timeZone: "UTC"` on date-only values:** `new Date("2026-11-04")` means *midnight UTC*. Formatted in Boston's time zone, that's 7 PM on **Nov 3**, one day early. A hearing date shown a day early is a real-world disaster, so date-only values are always formatted in UTC (the lesson's "date maths in UTC").
+
+**Performance tip:** create formatters once, at the top of the file, and reuse them. Creating one is relatively slow, and calling `.format()` is fast.
+
+**Close relatives:** `Intl.NumberFormat` (our `formatMoney()` in lesson 15: `{ style: "currency", currency: "USD" }`), `Intl.RelativeTimeFormat` ("in 3 days"), `.formatToParts()` (each piece separately, for custom layouts), and `date.toLocaleDateString()` (a quick one-off version).
+
 ## Not in this part (possible follow-ups)
 - **Reminders for hearings** (the reminder job covers deadlines and tasks).
 - Google Calendar sync (P1-9 in the PRD).

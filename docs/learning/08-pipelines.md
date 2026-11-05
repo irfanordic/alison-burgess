@@ -48,6 +48,40 @@ The linter rejected `Date.now()` during rendering: a component should give the s
 ### Testing what automation can't click
 Browser automation can't trigger native drag-and-drop. We tested the real handlers by dispatching `dragstart` → `dragover` → `drop` events, and confirmed the result in the database.
 
+## 🔦 Syntax spotlight: `router.refresh()` (and its siblings)
+
+**What it is.** A way, from a client component, to ask Next.js to re-run the **server** components for the current page and fetch fresh data, without a full page reload.
+
+```tsx
+// src/app/(app)/pipeline/board.tsx
+const router = useRouter();               // from "next/navigation"
+
+// Optimistic update: move the card now; undo it if the server says no.
+setMatters((current) => current.map((m) => (m.id === matterId ? { ...m, stage_id: stageId } : m)));
+const result = await send("POST", `/api/matters/${matterId}/stage`, { stage_id: stageId });
+if (!result.ok) {
+  setMatters(previous);                   // roll back
+  return;
+}
+router.refresh();                         // re-sync with the server in the background
+```
+
+**How it works.** `refresh()` re-renders the server parts of the page with new data and merges them in. Client state (scroll position, `useState`, what's typed in a box) survives. A browser reload throws all of that away.
+
+**The router's other methods:**
+| Call | Does |
+|---|---|
+| `router.push("/matters/5")` | go to a page (adds a history entry, so Back works) |
+| `router.replace(url)` | go there without a new history entry |
+| `router.back()` | like the browser's Back button |
+| `router.refresh()` | same page, fresh server data |
+
+**Gotchas:**
+- Import from `next/navigation`. The old `next/router` belongs to the Pages router and doesn't work here.
+- A component that copied server data into `useState` won't see the refreshed data on its own. That's why our panels use `key={JSON.stringify(data)}`: a new key remounts the component with the new data.
+
+**Where else:** the timer widget calls `router.refresh()` after you stop it (lesson 15), so the matter's time list picks up the new entry.
+
 ## Interview questions
 - *What is optimistic UI and what's the risk?* — Update the screen before the server confirms; you must roll back cleanly on failure.
 - *How do you make drag-and-drop accessible?* — Provide a keyboard alternative and announce changes with an ARIA live region.

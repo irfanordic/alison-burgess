@@ -35,6 +35,36 @@ A **contact** is anyone or any organization the firm deals with: a client, the c
 - **`<Form>` from `next/form`**: a normal GET form (works without JavaScript) that becomes client-side navigation when JS is loaded. That's **progressive enhancement**.
 - **One form, two modes**: `ContactForm` creates when `contact` is missing and edits when it's given. `key={contact.updated_at}` remounts it after a save so it shows fresh values.
 
+## 🔦 Syntax spotlight: `$request->validate([...])`
+
+**What it is.** Laravel's built-in way to check everything that arrives in a request before you use it.
+
+```php
+// app/Http/Controllers/TaskController.php (ContactRequest does the same in a class)
+$data = $request->validate([
+    'title' => ['required', 'string', 'max:200'],
+    'due_on' => ['nullable', 'date_format:Y-m-d'],
+    'assigned_to' => ['nullable', 'integer', Rule::exists('memberships', 'user_id')->where('firm_id', $firmId)],
+], [
+    'title.required' => 'Give the task a title.',   // optional: your own wording
+]);
+```
+
+**How it works.**
+- On success it returns **only the fields you listed** (`$data`). Anything extra the browser sent, like `firm_id`, is dropped. That's a second guard alongside `#[Fillable]`.
+- On failure it stops and answers **422** with `{"message": …, "errors": {"title": ["…"]}}`. That `errors` object is exactly what the frontend's `result.errors` shows under each field.
+
+**The three words people mix up:**
+| Rule | Field missing | Field sent as `null` |
+|---|---|---|
+| `required` | ❌ error | ❌ error |
+| `sometimes` | ✅ skipped (great for "edit only what you send") | the other rules run |
+| `nullable` | ✅ | ✅ allowed |
+
+**Two ways to write rules:** `'required|string|max:200'` (one string) or `['required', 'string', 'max:200']` (an array). We use arrays everywhere, because rule *objects* like `Rule::exists(...)` only fit in an array.
+
+**Close relatives:** Form Request classes (`ContactRequest`, `MatterRequest`) hold the same rules plus `authorize()` and `after()` hooks. `$request->validated()` returns the clean data inside one.
+
 ## Bugs from this session (all fixed)
 1. **Stale dev server after switching branches.** Turbopack's cache claimed `backendGet` "is not a function" though the file had it. Fix: stop the server, delete `.next/dev`, start again. Rule: *restart dev servers after switching branches with big changes.*
 2. **`pgrep -f "next dev"` matched itself** — the shell command running pgrep contains the text "next dev". Checking the port (`ss -ltnp | grep :3000`) is more reliable.

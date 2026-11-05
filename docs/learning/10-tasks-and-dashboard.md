@@ -56,6 +56,34 @@ The deadline status labels ("Needs a date", "Unconfirmed"…) are used by the ma
 ### Indexes follow the questions you ask
 The dashboard asks *"this firm's items due on or before date X"*, so `tasks` has an index on `(firm_id, due_on)`. An index is like a book's index: without it the database reads every row to answer the question.
 
+## 🔦 Syntax spotlight: `Arr::only()` and `Arr::except()`
+
+**What it is.** Two helpers that pick keys out of an array: `only` keeps the keys you name, `except` keeps everything *but* them.
+
+```php
+// app/Http/Controllers/TaskController.php
+use Illuminate\Support\Arr;
+
+Audit::record('task.created', $task,
+    after: Arr::only($task->getAttributes(), ['matter_id', 'title', 'due_on', 'assigned_to']));
+
+$task->fill(Arr::except($data, 'done'));   // "done" isn't a column; it's handled separately
+```
+
+**Allow-list vs deny-list.** `only` is an **allow-list** (name what's permitted). `except` is a **deny-list** (name what's forbidden). Allow-lists fail safe: if someone adds a sensitive column next year, an `only([...])` audit entry still won't include it, while `except([...])` would start copying it into the audit log forever. So use `only` for anything that leaves the system (audit logs, API output, emails), and `except` for small internal clean-ups like the `fill` above.
+
+**A pattern you'll see in every update:**
+```php
+$original = $task->getRawOriginal();                    // values before the change
+$task->save();
+$changed = array_keys(Arr::except($task->getChanges(), ['updated_at']));
+Audit::record('task.updated', $task,
+    before: Arr::only($original, $changed),            // only what actually changed
+    after: Arr::only($task->getAttributes(), $changed));
+```
+
+**Close relatives:** `$request->only('title', 'due_on')`, `collect($array)->only([...])`, `Arr::get($array, 'user.name')` (dot notation for nested keys), `Arr::pluck()`.
+
 ## A security finding along the way 🔒
 While testing, the browser clicked **Log in** before the page's JavaScript had loaded. With no JavaScript, an HTML `<form>` with no `method` attribute submits the old-fashioned way, as a **GET** request. That puts every field **in the URL**:
 ```

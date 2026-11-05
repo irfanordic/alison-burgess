@@ -35,6 +35,34 @@ All of it lives in `frontend/src/components/loading/`.
 | **Accessible loading** | Each loader is a `role="status"` region with hidden text ("Loading matters…") for screen readers. People who turn on *reduce motion* get fades instead of spinning. | "Live regions for async state; respect `prefers-reduced-motion`." |
 | **Design tokens** | The brand navy is a CSS variable (`--brand`, used as `bg-brand`), with a lighter value in dark mode. Change it once and it changes everywhere. | "Single source of truth for brand colors." |
 
+## 🔦 Syntax spotlight: `useEffect` and its cleanup function
+
+**What it is.** React's hook for side effects: things that reach *outside* the component, like listening for browser events, starting timers, or fetching data. The function you **return** from it is the cleanup.
+
+```tsx
+// src/components/loading/navigation-progress.tsx
+useEffect(() => {
+  const onStart = (event: Event) => start((event as CustomEvent<NavigationStartDetail>).detail.url);
+  window.addEventListener(NAVIGATION_START_EVENT, onStart);
+  return () => window.removeEventListener(NAVIGATION_START_EVENT, onStart);   // cleanup
+}, []);
+```
+
+**The second argument (dependency array) decides when it runs:**
+| You write | Runs |
+|---|---|
+| `useEffect(fn)` | after every render (rarely what you want) |
+| `useEffect(fn, [])` | once, when the component appears |
+| `useEffect(fn, [pathname])` | when it appears, and again whenever `pathname` changes |
+
+The cleanup runs **before the effect runs again** and **when the component disappears**.
+
+**Without the cleanup:** every time the component remounted you'd add *another* listener, and the old ones would keep firing on a component that's gone. That's a **memory leak**, with each event handled two, three, ten times. In development React deliberately mounts components twice to expose exactly this mistake.
+
+**Where else:** the reminder bell clears its `setInterval`, the contact picker aborts old searches with an `AbortController`, and the timer widget (lesson 15) removes its click and Escape listeners.
+
+**Close relative:** `useEffectEvent` (also in this file) wraps a function so an effect can call the latest version of it without re-running whenever that function changes.
+
 ## How to see it
 
 Data usually loads too fast to notice. To slow it down:

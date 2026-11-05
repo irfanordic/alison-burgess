@@ -52,6 +52,37 @@ The matters list shows each matter's client and lawyer. Loading them one by one 
 - **Stale responses**: if "Ri" answers after "Riv", the old answer must not win. `AbortController` cancels the previous request when the query changes.
 - **No `setState` directly in an effect** (the React linter caught it): update state in event handlers; use effects to sync with the outside world.
 
+## 🔦 Syntax spotlight: `->when()` for optional filters
+
+**What it is.** A way to add a condition to a query *only if* something is true, without breaking the query chain with `if` statements.
+
+```php
+// app/Http/Controllers/MatterController.php — GET /api/matters?status=closed&practice_area=probate&q=rivera
+Matter::query()
+    ->when($status !== 'all', fn ($query) => $query->where('status', $status))
+    ->when($request->filled('practice_area'), fn ($query) => $query->where('practice_area', $request->input('practice_area')))
+    ->when($request->filled('q'), fn ($query) => $query->search($request->string('q')->trim()))
+    ->orderByDesc('opened_on')
+    ->paginate(25);
+```
+
+**How it works.** `when($condition, $callback)`: if `$condition` is truthy, Laravel calls `$callback` with the query, and the callback adds its `where`. If not, nothing happens. Either way you get the same query back, so the chain continues.
+
+**The same without `when()`:**
+```php
+$query = Matter::query();
+if ($status !== 'all') { $query->where('status', $status); }
+if ($request->filled('practice_area')) { $query->where(...); }
+$matters = $query->orderByDesc('opened_on')->paginate(25);
+```
+Same result, just noisier. With five filters, `when()` reads like a list.
+
+**Close relatives:**
+- `when($cond, $then, $otherwise)`: a third argument runs when the condition is false.
+- `unless($cond, $callback)`: the opposite.
+- `$request->filled('x')`: present *and* not empty (`has('x')` is true even for an empty string).
+- Collections have `when()` too.
+
 ## Interview questions
 - *How do you generate gap-free sequential numbers safely?* — Lock + unique constraint (or a dedicated sequence table updated atomically).
 - *What is IDOR and how do you prevent it?* — Accessing objects by guessed IDs; always scope lookups/validation to the current user's tenant.

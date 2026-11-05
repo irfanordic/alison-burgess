@@ -77,6 +77,30 @@ Paralegals must not see rates, and must not change them:
 ### Defaults vs rules
 "Flat-fee time starts not billable" is a **default**: the lawyer can tick the box. "Pro bono time is never billable" is a **rule**: the API refuses `billable: true`, and moving an entry onto a pro bono matter un-bills it. The frontend mirrors both (`billableByDefault`, `allowsBillableTime`) for a nicer form, but the backend enforces them.
 
+## 🔦 Syntax spotlight: `$this->when()` in API Resources
+
+**What it is.** API Resources (`app/Http/Resources/*Resource.php`) decide exactly what JSON a model turns into. `when()` includes a key **only if** a condition is true. Otherwise the key isn't in the JSON at all.
+
+```php
+// app/Http/Resources/TimeEntryResource.php
+return [
+    'id' => $this->id,
+    'hours' => BillableTime::hours($this->minutes),
+    'rate_cents' => $this->when($seesBilling, $this->rate_cents),
+    'amount_cents' => $this->when($seesBilling, fn () => $this->amountCents()),   // closure: only computed if needed
+    'matter' => $this->whenLoaded('matter', fn () => ['id' => $this->matter->id, 'title' => $this->matter->title]),
+];
+```
+
+**How it works.**
+- `when($condition, $value)`: if false, the key is **removed**. It isn't set to `null`, it's gone, so a paralegal's JSON has no `rate_cents` key to find.
+- Pass a **closure** (`fn () => …`) when the value costs something to compute. It only runs if the condition is true.
+- `whenLoaded('relation', …)`: include the relation only if the controller eager-loaded it (`->with('matter')`). Without this, touching `$this->matter` would quietly run one extra query per row (the N+1 problem from lesson 07).
+
+**`$this->id` inside a resource** means "the model's `id`". The resource passes property reads through to the model. The `@mixin TimeEntry` comment at the top tells your editor that, so autocomplete works.
+
+**Close relatives:** `mergeWhen($condition, [...])` (add several keys at once), `TimeEntryResource::collection($entries)` (a list), `->response()->setStatusCode(201)` (a "Created" answer), and `whenNotNull($value)`.
+
 ## Things I hit (worth remembering)
 
 **`prohibited` lets an empty value through.** I first wrote the "only billing may send `rate_tier_id`" rule with Laravel's `prohibited`. A test showed that a paralegal sending `rate_tier_id: null` *passed* validation and cleared the matter's tier. `prohibited` means "missing **or empty**", and null counts as empty. The fix is `missing` (the key must not be sent at all). It's a good example of why tests send hostile input, not just the happy path.

@@ -24,6 +24,28 @@ We picked the **Essential** panda (round 2 of the logo exploration) and turned i
 | **Generated files + their generator** | The script and its outputs are committed together. Anyone can regenerate the icons after a change, and nobody hand-edits a PNG that silently drifts from the logo. | "Single source of truth; reproducible builds." |
 | **Contrast ratio** | How much text stands out from its background. WCAG AA asks for 4.5:1 for normal text; white on our navy is 10.3:1. | "We checked brand colors against WCAG before adopting them." |
 
+## 🔦 Syntax spotlight: Next.js `metadata` and special files
+
+**What it is.** How a Next.js app fills in the page's `<head>` (tab title, icons, app name) without writing HTML tags by hand.
+
+```ts
+// src/app/(app)/time/page.tsx: one page's tab title
+export const metadata: Metadata = { title: "Time · Alison Burgess" };
+
+// src/app/manifest.ts: becomes /manifest.webmanifest (installable app info)
+export default function manifest(): MetadataRoute.Manifest {
+  return { name: "Alison Burgess", icons: [/* … */] };
+}
+```
+
+**How it works.** Next.js looks for a `const` named exactly `metadata` exported from a `layout.tsx` or `page.tsx`, and turns it into `<title>`, `<meta>` and `<link>` tags. A page's metadata overrides its layout's. Some **file names** are special too: put `icon.svg`, `apple-icon.png`, `favicon.ico` or `manifest.ts` in `src/app/` and Next adds the right tags automatically. That's how the panda icons from this lesson reach every page.
+
+**Gotchas:**
+- It only works in **server components**. A file that starts with `"use client"` can't export `metadata`.
+- The name must be exactly `metadata` (or `generateMetadata`). A typo is silently ignored.
+
+**Close relative:** `export async function generateMetadata({ params })` for titles that depend on data, e.g. a matter page titled "Estate of Thomas Okafor". We use a fixed title on matter pages for now. Putting client names in tab titles also puts them in browser history, which matters for confidentiality.
+
 ## How to check it yourself
 
 1. `pnpm dev` in `frontend/`, open http://localhost:3000. **Predict first:** what icon will the tab show?

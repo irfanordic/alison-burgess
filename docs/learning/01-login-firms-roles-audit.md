@@ -189,6 +189,39 @@ Listing 50 audit logs and then fetching each one's user separately = 1 + 50 quer
 
 ---
 
+## 🔦 Syntax spotlight: `Gate::authorize()`
+
+**What it is.** The one-line permission check at the top of a controller method: "may this user do this? If not, stop here."
+
+```php
+// app/Providers/AppServiceProvider.php: define each rule once, by name
+foreach (Role::ABILITIES as $ability) {
+    Gate::define($ability, fn (User $user) => $user->currentRole()?->allows($ability) ?? false);
+}
+
+// app/Http/Controllers/AuditLogController.php: check it at the door
+public function index(Request $request)
+{
+    Gate::authorize('view-audit-log');
+    // …only owners get past this line
+}
+```
+
+**How it works.** A **gate** is a named yes/no question about the logged-in user. `Gate::define('name', fn)` registers the question. `Gate::authorize('name')` asks it, and if the answer is no it throws an `AuthorizationException`, which Laravel turns into a **403** response (`{"message": "This action is unauthorized."}`). The rest of the method never runs.
+
+**Without it:** hiding the "Audit log" link in the sidebar doesn't protect anything. Anyone logged in could still type the API URL. The gate is the real lock. The frontend's `abilities` list only decides which buttons to show.
+
+**Close relatives:**
+| You write | You get |
+|---|---|
+| `Gate::authorize('x')` | throws → 403 (use at the top of a controller method) |
+| `Gate::allows('x')` / `Gate::denies('x')` | `true`/`false`, for an `if` |
+| `$user->can('x')` | the same as `allows`, called on a user (used in `TimeEntryResource`, lesson 15) |
+| `abort_unless($condition, 403)` | a one-off check that isn't a named gate (e.g. "is this your own entry?") |
+| Policies (`php artisan make:policy`) | gates grouped per model ("can update *this* matter"). We haven't needed them yet. |
+
+**Where else:** `ReminderSettingsController`, `DeadlineController::confirm`, `RateTierController`.
+
 ## 5. Try it yourself
 
 1. Log in as each demo user (see `backend/database/seeders/DatabaseSeeder.php`) and compare the dashboards.
