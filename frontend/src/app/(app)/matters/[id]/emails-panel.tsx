@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, FileDown, Paperclip, Search, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileDown, Paperclip, Search, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -166,7 +166,7 @@ function GmailSearch({ matterId, onFiled }: { matterId: number; onFiled: (filing
 function ThreadRow({ filing, onChange }: { filing: EmailFiling; onChange: (filing: EmailFiling) => void }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<EmailMessage[] | null>(null);
-  const [pending, setPending] = useState<"read" | "file" | "dismiss" | null>(null);
+  const [pending, setPending] = useState<"read" | "file" | "dismiss" | "unfile" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { thread } = filing;
   const isSuggestion = filing.status === "suggested";
@@ -183,7 +183,8 @@ function ThreadRow({ filing, onChange }: { filing: EmailFiling; onChange: (filin
     setMessages(result.data.data.messages ?? []);
   }
 
-  async function decide(action: "file" | "dismiss") {
+  async function decide(action: "file" | "dismiss" | "unfile") {
+    if (action === "unfile" && !window.confirm(`Take “${thread.subject}” off this matter? The emails aren’t deleted, and it won’t be suggested here again.`)) return;
     setPending(action);
     setError(null);
     const result = await send<{ data: EmailFiling }>("POST", `/api/email-filings/${filing.id}/${action}`);
@@ -217,6 +218,15 @@ function ThreadRow({ filing, onChange }: { filing: EmailFiling; onChange: (filin
           </span>
         </span>
       </button>
+
+      {/* Filed on the wrong matter? Tucked inside the opened conversation, so it isn't clicked by accident. */}
+      {open && !isSuggestion && (
+        <div className="flex justify-end border-t px-3 py-2">
+          <Button size="sm" variant="ghost" onClick={() => decide("unfile")} disabled={pending !== null}>
+            {pending === "unfile" ? <Spinner /> : <Undo2 />} Unfile from this matter
+          </Button>
+        </div>
+      )}
 
       {isSuggestion && (
         <div className="flex flex-wrap gap-2 border-t px-3 py-2">

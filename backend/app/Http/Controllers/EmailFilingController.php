@@ -70,6 +70,36 @@ class EmailFilingController extends Controller
         return $this->decide($request, $filing, EmailFilingStatus::Dismissed, 'email.dismissed');
     }
 
+    /**
+     * POST /api/email-filings/{filing}/unfile — filed on the wrong matter: take it off.
+     * It becomes "not related", so it isn't suggested for this matter again. The emails
+     * stay stored, and attachments already saved to Documents stay there.
+     */
+    public function unfile(Request $request, EmailFiling $filing): EmailFilingResource|JsonResponse
+    {
+        self::ensureVisible($request, $filing);
+
+        if ($filing->status !== EmailFilingStatus::Filed) {
+            return response()->json(['message' => 'This email isn’t filed on this matter.'], 409);
+        }
+
+        DB::transaction(function () use ($request, $filing) {
+            $filing->forceFill([
+                'status' => EmailFilingStatus::Dismissed,
+                'decided_by' => $request->user()->id,
+                'decided_at' => now(),
+            ])->save();
+
+            Audit::record('email.unfiled', $filing->matter, metadata: [
+                'email_filing_id' => $filing->id,
+                'email_thread_id' => $filing->email_thread_id,
+                'subject' => $filing->thread->subject,
+            ]);
+        });
+
+        return EmailFilingResource::make($filing->load(self::listRelations()));
+    }
+
     private function decide(Request $request, EmailFiling $filing, EmailFilingStatus $status, string $action): EmailFilingResource|JsonResponse
     {
         self::ensureVisible($request, $filing);

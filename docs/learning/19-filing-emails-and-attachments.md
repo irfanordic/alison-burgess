@@ -93,7 +93,10 @@ F8's acceptance criteria: connect with OAuth and minimum scopes ✅, suggested b
 Next is **M7: polish and pilot**: data export, performance, an accessibility pass, a security review, a backup-restore test, demo data and onboarding.
 
 ## Your turn
-Still **"Unfile"** from lesson 18: take a conversation off a matter it was filed on by mistake. `dismiss` in `EmailFilingController` is the closest thing to copy. Step by step, whenever you like, along with the M4 and M5 slices.
+✅ **Done: "Unfile"** (`EmailFilingController::unfile`). You wrote the route and the method; the tests and the button were finished together. What it taught:
+- **A guard clause** (`if ($filing->status !== EmailFilingStatus::Filed) { return … 409; }`) refuses the wrong input at the top, so the rest of the method can assume a filed conversation.
+- **`'label' => value` pairs**: in `forceFill([...])` the left side names the column and the right side is what to store. Swapping them is easy to do and PHP's syntax check won't catch it.
+- **A test should fail when the rule breaks.** With the guard switched off, `test_only_filed_threads_can_be_unfiled` went red; with it back, green. A test that never fails proves nothing.
 
 ## Interview questions
 - *What's refactoring, and how do you do it safely?* Changing code's structure without changing its behaviour. Do it in small steps, with tests that already cover the behaviour, and run them before adding anything new.
