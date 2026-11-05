@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { Field, FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ export function PaymentsPanel({ invoice, today, onChanged }: Props) {
   const canPay = invoice.balance_cents > 0 && invoice.status !== "void";
 
   async function remove(paymentId: number) {
-    if (!window.confirm("Delete this payment? Only do this if it was recorded by mistake. The invoice's balance goes back up.")) return;
+    if (!(await confirmDialog({ title: "Delete this payment?", description: "Only do this if it was recorded by mistake. The invoice's balance goes back up.", confirmLabel: "Delete payment", destructive: true }))) return;
     setError(null);
     const result = await send<{ data: Invoice }>("DELETE", `/api/payments/${paymentId}`);
     if (!result.ok) setError(result.message);

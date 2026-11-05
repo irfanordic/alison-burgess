@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { Field, FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Badge } from "@/components/ui/badge";
@@ -122,7 +123,7 @@ function ExpenseList({ expenses, onDeleted }: { expenses: Expense[]; onDeleted: 
   const [error, setError] = useState<string | null>(null);
 
   async function remove(expense: Expense) {
-    if (!window.confirm(`Delete “${expense.description}”?`)) return;
+    if (!(await confirmDialog({ title: `Delete “${expense.description}”?`, description: "The expense is removed from this matter.", confirmLabel: "Delete expense", destructive: true }))) return;
     const result = await send("DELETE", `/api/expenses/${expense.id}`);
     if (!result.ok) setError(result.message);
     else onDeleted(expense.id);
