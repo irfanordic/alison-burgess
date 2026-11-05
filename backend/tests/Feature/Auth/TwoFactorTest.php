@@ -12,6 +12,9 @@ class TwoFactorTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** The code that confirmed 2FA in enableTwoFactor(), kept so a test can try to replay it. */
+    private string $confirmationCode;
+
     /**
      * The 6-digit code an authenticator app shows now, or $step 30-second windows later.
      * Fortify refuses to accept the same code twice (replay protection).
@@ -30,7 +33,9 @@ class TwoFactorTest extends TestCase
             ->postJson('/auth/user/two-factor-authentication')
             ->assertOk();
 
-        $this->postJson('/auth/user/confirmed-two-factor-authentication', ['code' => $this->code($user)])
+        $this->confirmationCode = $this->code($user);
+
+        $this->postJson('/auth/user/confirmed-two-factor-authentication', ['code' => $this->confirmationCode])
             ->assertOk();
     }
 
@@ -87,7 +92,9 @@ class TwoFactorTest extends TestCase
         $user = $this->loggedOutUserWithTwoFactor();
         $this->postJson('/auth/login', ['email' => $user->email, 'password' => 'password']);
 
-        $this->postJson('/auth/two-factor-challenge', ['code' => $this->code($user)])->assertUnprocessable();
+        // Replay the exact code, not a freshly generated one: if the 30-second window rolled over
+        // since enabling, a fresh code would be a new, unused code and rightly succeed.
+        $this->postJson('/auth/two-factor-challenge', ['code' => $this->confirmationCode])->assertUnprocessable();
         $this->assertGuest();
     }
 
