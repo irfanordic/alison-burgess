@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // we never hand out storage URLs; documents use their own signed downloads
             'throw' => false,
             'report' => false,
         ],

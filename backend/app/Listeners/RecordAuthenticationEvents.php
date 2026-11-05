@@ -7,6 +7,7 @@ use App\Support\Audit;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\PasswordReset;
 use Laravel\Fortify\Events\RecoveryCodesGenerated;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
@@ -43,6 +44,14 @@ class RecordAuthenticationEvents
             actor: null,
             firmId: $user?->current_firm_id,
         );
+    }
+
+    /** Someone chose a new password through the emailed link. */
+    public function handlePasswordReset(PasswordReset $event): void
+    {
+        if ($event->user instanceof User) {
+            Audit::record('auth.password_reset', $event->user, actor: $event->user);
+        }
     }
 
     public function handleTwoFactorConfirmed(TwoFactorAuthenticationConfirmed $event): void

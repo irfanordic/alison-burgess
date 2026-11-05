@@ -35,11 +35,13 @@ export function UserMenu({ name, email, role }: Props) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" className="h-9 gap-2 px-2" aria-label="Account menu" />}>
-        <span className="grid size-7 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
+      {/* No aria-label: screen readers and voice control ("click Sam Ortiz") use the name you can see. */}
+      <DropdownMenuTrigger render={<Button variant="ghost" className="h-9 gap-2 px-2" />}>
+        <span aria-hidden className="grid size-7 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
           {initials(name)}
         </span>
-        <span className="hidden text-sm sm:inline">{name}</span>
+        <span className="sr-only text-sm sm:not-sr-only">{name}</span>
+        <span className="sr-only">, account menu</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>

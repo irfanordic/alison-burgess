@@ -46,7 +46,7 @@ class DeadlineTest extends TestCase
 
     public function test_a_new_firm_gets_the_starter_rules_unverified(): void
     {
-        $rules = DeadlineRule::query()->orderBy('id')->get();
+        $rules = DeadlineRule::query()->with('stage')->orderBy('id')->get();
 
         $this->assertCount(6, $rules);
         $this->assertTrue($rules->every(fn ($rule) => $rule->verified_at === null));

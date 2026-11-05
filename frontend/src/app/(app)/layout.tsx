@@ -1,6 +1,7 @@
 import { Scale } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { GlobalSearch } from "@/components/app-shell/global-search";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { NavLinks } from "@/components/app-shell/nav-links";
 import { ReminderBell } from "@/components/app-shell/reminder-bell";
@@ -21,6 +22,13 @@ import type { ReminderFeed, RunningTimer } from "@/lib/types";
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh w-full">
+      {/* The first thing Tab reaches: jump past the sidebar's links straight to the page (WCAG 2.4.1). */}
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm font-medium shadow ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Skip to main content
+      </a>
       <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r bg-sidebar p-4 md:flex">
         <Link href="/dashboard" className="flex items-center gap-2 px-2 font-semibold">
           <Scale className="size-5" aria-hidden />
@@ -37,7 +45,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <TopBar />
           </Suspense>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 md:px-8">{children}</main>
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 outline-none md:px-8">
+          {children}
+        </main>
       </div>
     </div>
   );
@@ -62,7 +72,8 @@ async function TopBar() {
         <MobileNav firmName={firmName} abilities={me.abilities} />
         <p className="truncate text-sm font-medium">{firmName}</p>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
+        <GlobalSearch />
         <TimerWidget initial={timer.data?.data ?? null} />
         <ReminderBell initial={reminders.data ?? { unread_count: 0, data: [] }} />
         <UserMenu name={me.user.name} email={me.user.email} role={me.role} />

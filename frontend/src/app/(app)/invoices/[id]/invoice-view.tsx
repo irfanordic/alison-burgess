@@ -121,7 +121,7 @@ export function InvoiceView({ initial, today }: { initial: Invoice; today: strin
           {linesBySection(invoice.lines ?? []).map((section) => (
             <section key={section.key} className="space-y-1">
               <h2 className="border-b pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{section.title}</h2>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-ring/50" tabIndex={0} role="region" aria-label="Invoice lines">
                 <table className="w-full min-w-[32rem]">
                   <tbody>
                     {section.lines.map((line) => (

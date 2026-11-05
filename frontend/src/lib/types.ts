@@ -237,8 +237,13 @@ export type DashboardItem = {
 };
 
 /** Shape of GET /api/dashboard */
+export type DashboardSection = "pinned" | "overdue" | "today_items" | "upcoming";
+
 export type Dashboard = {
   today: string;
+  /** Real totals; each list below holds at most `limit` items unless ?all=<section>. */
+  counts: Record<DashboardSection, number>;
+  limit: number;
   pinned: DashboardItem[];
   overdue: DashboardItem[];
   today_items: DashboardItem[];
@@ -535,4 +540,28 @@ export type GmailSearchResult = {
   sent_at: string;
   snippet: string;
   filed_on_this_matter: boolean;
+};
+
+/** GET /api/search — a few of each, for jumping somewhere fast (F9). */
+export type MatterSummary = { id: number; reference: string; title: string };
+export type SearchResults = {
+  query: string;
+  contacts: { id: number; type: ContactType; name: string; email: string | null }[];
+  matters: { id: number; reference: string; title: string; docket_number: string | null; status: "open" | "closed" }[];
+  documents: { id: number; name: string; folder: string | null; matter: MatterSummary }[];
+  tasks: { id: number; title: string; due_on: string | null; done: boolean; matter: MatterSummary }[];
+};
+
+/** GET /api/exports — Settings → Export (owners only). */
+export type DataExport = {
+  id: number;
+  status: "queued" | "running" | "ready" | "failed" | "expired";
+  requested_by: string | null;
+  size: number | null;
+  file_count: number | null;
+  error: string | null;
+  created_at: string;
+  completed_at: string | null;
+  expires_at: string | null;
+  downloadable: boolean;
 };
