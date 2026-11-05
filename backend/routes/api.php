@@ -6,6 +6,8 @@ use App\Http\Controllers\ConflictCheckController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CronController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataExportController;
+use App\Http\Controllers\DataExportDownloadController;
 use App\Http\Controllers\DeadlineController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
@@ -31,6 +33,7 @@ use App\Http\Controllers\RateTierController;
 use App\Http\Controllers\ReceivablesController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ReminderSettingsController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TimeEntryController;
@@ -59,6 +62,7 @@ Route::get('/auth/options', [GoogleLoginController::class, 'options']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', MeController::class);
     Route::get('/dashboard', DashboardController::class);
+    Route::get('/search', SearchController::class)->middleware('throttle:60,1');
     Route::get('/calendar', CalendarController::class);
     Route::get('/reminders', [ReminderController::class, 'index']);
     Route::post('/reminders/read-all', [ReminderController::class, 'readAll']);
@@ -66,12 +70,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/settings/reminders', [ReminderSettingsController::class, 'show']);
     Route::put('/settings/reminders', [ReminderSettingsController::class, 'update']);
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
+    Route::get('/exports', [DataExportController::class, 'index']);
+    Route::post('/exports', [DataExportController::class, 'store'])->middleware('throttle:5,1');
+    Route::post('/exports/{export}/link', [DataExportController::class, 'link']);
     Route::get('/members', [MemberController::class, 'index']);
     Route::post('/invitations', [InvitationController::class, 'store']);
     Route::apiResource('contacts', ContactController::class);
     Route::apiResource('conflict-checks', ConflictCheckController::class)->only(['index', 'store', 'show']);
     Route::apiResource('matters', MatterController::class)->except('destroy');
+    Route::get('/matters/{matter}/close-check', [MatterController::class, 'closeCheck']);
     Route::post('/matters/{matter}/close', [MatterController::class, 'close']);
+    Route::post('/matters/{matter}/reopen', [MatterController::class, 'reopen']);
     Route::post('/matters/{matter}/stage', [PipelineController::class, 'move']);
     Route::get('/pipelines/{practiceArea}', [PipelineController::class, 'show']);
     Route::put('/stages/order', [StageController::class, 'reorder']);
@@ -80,7 +89,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/matters/{matter}/participants/{participant}', [MatterParticipantController::class, 'destroy'])->scopeBindings();
     Route::get('/matters/{matter}/deadlines', [DeadlineController::class, 'index']);
     Route::put('/matters/{matter}/key-dates/{trigger}', [DeadlineController::class, 'setKeyDate']);
+    Route::post('/matters/{matter}/deadlines', [DeadlineController::class, 'store']);
     Route::post('/deadlines/{deadline}/confirm', [DeadlineController::class, 'confirm']);
+    Route::delete('/deadlines/{deadline}', [DeadlineController::class, 'destroy']);
     Route::get('/matters/{matter}/tasks', [TaskController::class, 'index']);
     Route::post('/matters/{matter}/tasks', [TaskController::class, 'store']);
     Route::put('/tasks/{task}', [TaskController::class, 'update']);
@@ -149,6 +160,12 @@ Route::get('/document-versions/{id}/download', DocumentDownloadController::class
     ->whereNumber('id')
     ->middleware(['signed:relative', 'throttle:60,1'])
     ->name('document-versions.download');
+
+// Like document downloads: the short-lived signature (minted only for an owner, and audited) is the credential.
+Route::get('/exports/{id}/download', DataExportDownloadController::class)
+    ->whereNumber('id')
+    ->middleware(['signed:relative', 'throttle:10,1'])
+    ->name('exports.download');
 
 // Public: the person invited isn't a member yet; the token in the link is the credential.
 Route::middleware('throttle:20,1')

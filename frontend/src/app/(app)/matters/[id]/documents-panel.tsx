@@ -2,6 +2,7 @@
 
 import { FileText, Lock, Upload } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Button } from "@/components/ui/button";
@@ -177,7 +178,7 @@ function DocumentRow({ document, folderListId, onChange }: { document: MatterDoc
   }
 
   async function archive() {
-    if (!window.confirm(`Archive “${document.name}”? It disappears from this matter but is kept, with all its versions.`)) return;
+    if (!(await confirmDialog({ title: `Archive “${document.name}”?`, description: "It disappears from this matter but is kept, with all its versions.", confirmLabel: "Archive" }))) return;
     await run("Archiving…", async () => {
       const result = await send<{ data: MatterDocument }>("POST", `/api/documents/${document.id}/archive`);
       if (!result.ok) return result.message;

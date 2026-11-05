@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Field, FormError } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import { send } from "@/lib/client-api";
 import { countdown, formatDate, shortDate } from "@/lib/dates";
 import { deadlineStatusBadge as statusBadge } from "@/lib/deadlines";
 import type { Deadline, KeyDate, MatterDeadlines } from "@/lib/types";
+import { selectClass } from "@/lib/matters";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/loading/spinner";
 
@@ -23,6 +25,15 @@ export function DeadlinesPanel({ matterId, initial, editable, canConfirm }: Prop
 
   function replaceDeadline(updated: Deadline) {
     setData((current) => ({ ...current, deadlines: current.deadlines.map((d) => (d.id === updated.id ? updated : d)) }));
+  }
+
+  function addDeadline(added: Deadline) {
+    // Same order as the API: soonest first.
+    setData((current) => ({ ...current, deadlines: [...current.deadlines, added].sort((a, b) => (a.due_on ?? "").localeCompare(b.due_on ?? "")) }));
+  }
+
+  function removeDeadline(id: number) {
+    setData((current) => ({ ...current, deadlines: current.deadlines.filter((d) => d.id !== id) }));
   }
 
   return (
@@ -41,7 +52,9 @@ export function DeadlinesPanel({ matterId, initial, editable, canConfirm }: Prop
       )}
 
       {data.deadlines.length === 0 ? (
-        <p className="text-muted-foreground">No deadlines yet. They appear when the matter reaches a stage with rules, or when a key date is entered.</p>
+        <p className="text-muted-foreground">
+          No deadlines yet. They appear when the matter reaches a stage with rules or a key date is entered, or add one by hand below.
+        </p>
       ) : (
         <ul className="divide-y rounded-lg border">
           {data.deadlines.map((deadline) => (
@@ -49,11 +62,15 @@ export function DeadlinesPanel({ matterId, initial, editable, canConfirm }: Prop
               key={deadline.id}
               deadline={deadline}
               canConfirm={canConfirm && editable}
+              editable={editable}
               onChange={replaceDeadline}
+              onRemoved={removeDeadline}
             />
           ))}
         </ul>
       )}
+
+      {editable && <AddDeadlineForm matterId={matterId} onAdded={addDeadline} />}
     </div>
   );
 }
@@ -101,10 +118,27 @@ function KeyDateForm({ matterId, keyDate, editable, onSaved }: { matterId: numbe
   );
 }
 
-function DeadlineItem({ deadline, canConfirm, onChange }: { deadline: Deadline; canConfirm: boolean; onChange: (deadline: Deadline) => void }) {
+type ItemProps = { deadline: Deadline; canConfirm: boolean; editable: boolean; onChange: (deadline: Deadline) => void; onRemoved: (id: number) => void };
+
+function DeadlineItem({ deadline, canConfirm, editable, onChange, onRemoved }: ItemProps) {
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const badge = statusBadge[deadline.status];
   const due = deadline.days_until !== null ? countdown(deadline.days_until) : null;
   const needsAction = deadline.status === "unconfirmed" || deadline.status === "needs_review";
+
+  async function remove() {
+    if (!window.confirm(`Remove “${deadline.title}”? Only do this if it was added by mistake.`)) return;
+    setRemoving(true);
+    setRemoveError(null);
+    const result = await send("DELETE", `/api/deadlines/${deadline.id}`);
+    setRemoving(false);
+    if (!result.ok) {
+      setRemoveError(result.message);
+      return;
+    }
+    onRemoved(deadline.id);
+  }
 
   return (
     <li className="space-y-2 p-3">
@@ -114,6 +148,7 @@ function DeadlineItem({ deadline, canConfirm, onChange }: { deadline: Deadline; 
           <div className="flex flex-wrap gap-1.5">
             <Badge variant={badge.variant}>{badge.label}</Badge>
             {deadline.owner === "other_party" && <Badge variant="outline">Other party’s deadline</Badge>}
+            {deadline.manual && <Badge variant="secondary">Entered by hand</Badge>}
             {deadline.rule_verified === false && (
               <Badge variant="outline" className="border-amber-500/50 text-amber-800 dark:text-amber-300" title="This rule hasn’t been checked against the statute yet.">
                 Rule not yet verified
@@ -176,7 +211,19 @@ function DeadlineItem({ deadline, canConfirm, onChange }: { deadline: Deadline; 
         </details>
       )}
 
+      {deadline.manual && deadline.source_citation && <p className="text-xs text-muted-foreground">Source: {deadline.source_citation}</p>}
+
       {canConfirm && needsAction && deadline.computed_on && <ConfirmControls deadline={deadline} onConfirmed={onChange} />}
+
+      {deadline.manual && editable && (
+        <div className="space-y-1">
+          {removeError && <p className="text-xs text-destructive">{removeError}</p>}
+          <Button variant="ghost" className="h-8 px-2 text-muted-foreground" disabled={removing} onClick={() => void remove()}>
+            {removing ? <Spinner /> : <Trash2 />}
+            Remove
+          </Button>
+        </div>
+      )}
     </li>
   );
 }
@@ -241,5 +288,71 @@ function ConfirmControls({ deadline, onConfirmed }: { deadline: Deadline; onConf
         </Button>
       </div>
     </div>
+  );
+}
+
+/** A date no rule produces, e.g. one the court ordered. */
+function AddDeadlineForm({ matterId, onAdded }: { matterId: number; onAdded: (deadline: Deadline) => void }) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    setPending(true);
+    setMessage(null);
+    setErrors({});
+    const result = await send<{ data: Deadline }>("POST", `/api/matters/${matterId}/deadlines`, { ...values, source_citation: values.source_citation || null });
+    setPending(false);
+    if (!result.ok) {
+      setErrors(result.errors);
+      if (!Object.keys(result.errors).length) setMessage(result.message);
+      return;
+    }
+    form.reset();
+    setOpen(false);
+    onAdded(result.data.data);
+  }
+
+  if (!open) {
+    return (
+      <Button variant="outline" className="h-9" onClick={() => setOpen(true)}>
+        <Plus /> Add a deadline
+      </Button>
+    );
+  }
+
+  return (
+    <form method="post" onSubmit={submit} className="space-y-3 rounded-lg border p-3">
+      <FormError message={message} />
+      <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
+        <Field label="What’s due" name="title" placeholder="e.g. File the inventory" maxLength={150} required autoFocus error={errors.title} />
+        <Field label="Due on" name="due_on" type="date" required error={errors.due_on} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[11rem_1fr]">
+        <div className="grid gap-1.5">
+          <label htmlFor="new-deadline-owner" className="text-sm font-medium">
+            Whose deadline
+          </label>
+          <select id="new-deadline-owner" name="owner" defaultValue="us" className={selectClass}>
+            <option value="us">Ours</option>
+            <option value="other_party">The other party’s</option>
+          </select>
+        </div>
+        <Field label="Source (optional)" name="source_citation" placeholder="e.g. Court order of Nov 3" maxLength={255} error={errors.source_citation} />
+      </div>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending} className="h-9">
+          {pending && <Spinner />}
+          {pending ? "Adding…" : "Add deadline"}
+        </Button>
+        <Button type="button" variant="ghost" className="h-9" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }

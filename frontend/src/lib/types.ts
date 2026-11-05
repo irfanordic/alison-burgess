@@ -192,6 +192,8 @@ export type Deadline = {
   adjustment_note: string | null;
   rule_summary: string | null;
   source_citation: string | null;
+  /** Typed in by a person (a court-ordered date), not calculated from a rule. */
+  manual: boolean;
   rule_verified?: boolean;
   trigger: string | null;
   trigger_label: string | null;
@@ -237,8 +239,13 @@ export type DashboardItem = {
 };
 
 /** Shape of GET /api/dashboard */
+export type DashboardSection = "pinned" | "overdue" | "today_items" | "upcoming";
+
 export type Dashboard = {
   today: string;
+  /** Real totals; each list below holds at most `limit` items unless ?all=<section>. */
+  counts: Record<DashboardSection, number>;
+  limit: number;
   pinned: DashboardItem[];
   overdue: DashboardItem[];
   today_items: DashboardItem[];
@@ -352,10 +359,14 @@ export type TimeSheet = MatterTime & { from: string; to: string };
 /** Shape of GET /api/timer → data */
 export type RunningTimer = {
   id: number;
-  matter: { id: number; reference: string; title: string };
+  matter: { id: number; reference: string; title: string; payer_type: PayerType };
   description: string | null;
   started_at: string;
   elapsed_seconds: number;
+  /** Paused: elapsed_seconds stays put until it's resumed. */
+  paused: boolean;
+  /** The firm's rule, so the stop panel can preview the logged hours. */
+  rounding: TimeRounding;
 };
 
 export type RateTier = { id: number; name: string; hourly_rate_cents: number; is_default: boolean };
@@ -457,6 +468,18 @@ export type Receivables = {
 };
 
 /** Shape of GET /api/matters/{id}/billing */
+/** Shape of GET /api/matters/{id}/close-check → data: what's still open before closing. */
+export type MatterCloseCheck = {
+  upcoming_deadlines: number;
+  open_tasks: number;
+  upcoming_events: number;
+  running_timers: number;
+  unbilled_minutes: number;
+  /** null for people who can't see billing. */
+  unbilled_cents: number | null;
+  draft_invoices: number | null;
+};
+
 export type MatterBilling = {
   can_invoice: boolean;
   why_not: string | null;
@@ -535,4 +558,28 @@ export type GmailSearchResult = {
   sent_at: string;
   snippet: string;
   filed_on_this_matter: boolean;
+};
+
+/** GET /api/search — a few of each, for jumping somewhere fast (F9). */
+export type MatterSummary = { id: number; reference: string; title: string };
+export type SearchResults = {
+  query: string;
+  contacts: { id: number; type: ContactType; name: string; email: string | null }[];
+  matters: { id: number; reference: string; title: string; docket_number: string | null; status: "open" | "closed" }[];
+  documents: { id: number; name: string; folder: string | null; matter: MatterSummary }[];
+  tasks: { id: number; title: string; due_on: string | null; done: boolean; matter: MatterSummary }[];
+};
+
+/** GET /api/exports — Settings → Export (owners only). */
+export type DataExport = {
+  id: number;
+  status: "queued" | "running" | "ready" | "failed" | "expired";
+  requested_by: string | null;
+  size: number | null;
+  file_count: number | null;
+  error: string | null;
+  created_at: string;
+  completed_at: string | null;
+  expires_at: string | null;
+  downloadable: boolean;
 };

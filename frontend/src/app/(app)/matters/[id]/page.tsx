@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DetailSkeleton } from "@/components/loading/skeletons";
+import { StartTimerButton } from "@/components/time/start-timer-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { DocumentsPanel } from "./documents-panel";
 import { EmailsPanel } from "./emails-panel";
 import { EventsPanel } from "./events-panel";
 import { ParticipantsPanel } from "./participants-panel";
+import { ReopenMatterButton } from "./reopen-matter-button";
 import { StagePanel } from "./stage-panel";
 import { TasksPanel } from "./tasks-panel";
 import { TimePanel } from "./time-panel";
@@ -59,6 +61,18 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const areaStages = (stages.data?.data ?? []).filter((stage) => stage.practice_area === matter.practice_area);
   const isOpen = matter.status === "open";
   const canSeeBilling = me.abilities.includes("view-billing");
+  const showBilling = canSeeBilling && billing.status === 200 && Boolean(billing.data);
+  const clients = (matter.participants ?? []).filter((p) => p.role === "client").map((p) => p.contact);
+  const sections = [
+    { id: "deadlines", label: "Deadlines" },
+    { id: "hearings", label: "Hearings" },
+    { id: "tasks", label: "Tasks" },
+    { id: "time", label: "Time" },
+    ...(showBilling ? [{ id: "billing", label: "Billing" }] : []),
+    { id: "documents", label: "Documents" },
+    { id: "emails", label: "Emails" },
+    { id: "people", label: "People" },
+  ];
 
   const details: [string, React.ReactNode][] = [
     ["Practice area", matter.practice_area_label],
@@ -93,18 +107,57 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
               {matter.title}
               <Badge variant={isOpen ? "default" : "secondary"}>{isOpen ? "Open" : "Closed"}</Badge>
             </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {clients.length > 0 ? (
+                <>
+                  {clients.length === 1 ? "Client" : "Clients"}:{" "}
+                  {clients.map((client, index) => (
+                    <span key={client.id}>
+                      {index > 0 && ", "}
+                      <Link href={`/contacts/${client.id}`} className="font-medium text-foreground hover:underline">
+                        {client.display_name}
+                      </Link>
+                    </span>
+                  ))}
+                </>
+              ) : (
+                <span className="text-amber-700 dark:text-amber-400">No client linked</span>
+              )}
+              {" · "}
+              {matter.practice_area_label}
+              {matter.responsible_user && <> · {matter.responsible_user.name}</>}
+            </p>
           </div>
-          <Link href={`/matters/${matter.id}/edit`} className={buttonVariants({ variant: "outline", className: "h-9" })}>
-            <Pencil /> Edit
-          </Link>
+          <div className="flex flex-wrap items-start gap-2">
+            {/* Time is logged on closed matters too (the closing letter is still work). */}
+            <StartTimerButton
+              matter={{ id: matter.id, reference: matter.reference, title: matter.title, payer_type: matter.payer_type }}
+              initialTimer={timer.data?.data ?? null}
+            />
+            <Link href={`/matters/${matter.id}/edit`} className={buttonVariants({ variant: "outline", className: "h-9" })}>
+              <Pencil /> Edit
+            </Link>
+          </div>
         </div>
       </div>
 
+      <nav aria-label="Sections of this matter" className="sticky top-0 z-10 -mx-1 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur">
+        <ul className="flex gap-1 text-sm whitespace-nowrap">
+          {sections.map((section) => (
+            <li key={section.id}>
+              <a href={`#${section.id}`} className="inline-block rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                {section.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-6">
-          <Card>
+          <Card id="deadlines" className="scroll-mt-16">
             <CardHeader>
-              <CardTitle className="text-base">Deadlines</CardTitle>
+              <CardTitle className="text-base"><h2>Deadlines</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <DeadlinesPanel
@@ -118,9 +171,9 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="hearings" className="scroll-mt-16">
             <CardHeader>
-              <CardTitle className="text-base">Hearings &amp; meetings</CardTitle>
+              <CardTitle className="text-base"><h2>Hearings &amp; meetings</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <EventsPanel
@@ -133,9 +186,9 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="tasks" className="scroll-mt-16">
             <CardHeader>
-              <CardTitle className="text-base">Tasks</CardTitle>
+              <CardTitle className="text-base"><h2>Tasks</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <TasksPanel
@@ -148,9 +201,9 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="time" className="scroll-mt-16">
             <CardHeader>
-              <CardTitle className="text-base">Time</CardTitle>
+              <CardTitle className="text-base"><h2>Time</h2></CardTitle>
             </CardHeader>
             <CardContent>
               {/* Not tied to isOpen either: the closing letter is still work to log. */}
@@ -164,10 +217,10 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          {canSeeBilling && billing.status === 200 && billing.data && (
-            <Card>
+          {showBilling && billing.data && (
+            <Card id="billing" className="scroll-mt-16">
               <CardHeader>
-                <CardTitle className="text-base">Billing</CardTitle>
+                <CardTitle className="text-base"><h2>Billing</h2></CardTitle>
               </CardHeader>
               <CardContent>
                 <BillingPanel key={JSON.stringify(billing.data)} matterId={matter.id} payer={matter.payer_type} initial={billing.data} />
@@ -175,9 +228,9 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </Card>
           )}
 
-          <Card>
+          <Card id="documents" className="scroll-mt-16">
             <CardHeader>
-              <CardTitle className="text-base">Documents</CardTitle>
+              <CardTitle className="text-base"><h2>Documents</h2></CardTitle>
             </CardHeader>
             <CardContent>
               {/* Not tied to isOpen: a closed matter still receives the final decree or the signed will. */}
@@ -190,9 +243,9 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="emails" className="scroll-mt-16">
             <CardHeader>
-              <CardTitle className="text-base">Emails</CardTitle>
+              <CardTitle className="text-base"><h2>Emails</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <EmailsPanel
@@ -204,9 +257,9 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="people" className="scroll-mt-16">
             <CardHeader>
-              <CardTitle className="text-base">People involved</CardTitle>
+              <CardTitle className="text-base"><h2>People involved</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <ParticipantsPanel matterId={matter.id} participants={matter.participants ?? []} editable={isOpen} />
@@ -217,7 +270,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Stage</CardTitle>
+              <CardTitle className="text-base"><h2>Stage</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <StagePanel
@@ -232,7 +285,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Details</CardTitle>
+              <CardTitle className="text-base"><h2>Details</h2></CardTitle>
             </CardHeader>
             <CardContent>
               <dl className="space-y-3 text-sm">
@@ -249,15 +302,18 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{isOpen ? "Finish" : "Closed"}</CardTitle>
+              <CardTitle className="text-base"><h2>{isOpen ? "Finish" : "Closed"}</h2></CardTitle>
             </CardHeader>
             <CardContent className="text-sm">
               {isOpen ? (
                 <CloseMatterForm matterId={matter.id} />
               ) : (
-                <p>
-                  {matter.closing_reason} · {matter.closed_on && dateFormat.format(new Date(matter.closed_on))}
-                </p>
+                <div className="space-y-3">
+                  <p>
+                    {matter.closing_reason} · {matter.closed_on && dateFormat.format(new Date(matter.closed_on))}
+                  </p>
+                  <ReopenMatterButton matterId={matter.id} />
+                </div>
               )}
             </CardContent>
           </Card>

@@ -3,6 +3,7 @@
 import { Mail, RefreshCw, Unplug } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -53,7 +54,7 @@ export function GmailConnection({ initial }: { initial: GmailStatus }) {
   }
 
   async function disconnect() {
-    if (!window.confirm("Disconnect Gmail? Emails already filed on matters stay. Suggestions you haven’t filed are deleted.")) return;
+    if (!(await confirmDialog({ title: "Disconnect Gmail?", description: "Emails already filed on matters stay. Suggestions you haven’t filed are deleted.", confirmLabel: "Disconnect", destructive: true }))) return;
     setPending("disconnect");
     setError(null);
     const result = await send("DELETE", "/api/gmail");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, centsToInput, formatElapsed, formatMoney, parseDuration, parseMoney, sumEntries, weekStart } from "./time";
+import { addDays, centsToInput, formatElapsed, formatHours, formatMoney, parseDuration, parseMoney, roundSeconds, sumEntries, weekStart } from "./time";
 import type { TimeEntry } from "./types";
 
 describe("parseDuration", () => {
@@ -24,6 +24,26 @@ describe("formatElapsed", () => {
     expect(formatElapsed(425)).toBe("0:07:05");
     expect(formatElapsed(3 * 3600 + 61)).toBe("3:01:01");
     expect(formatElapsed(-5)).toBe("0:00:00");
+  });
+});
+
+describe("roundSeconds", () => {
+  it("matches the API's rounding rules (the same cases as TimerTest)", () => {
+    expect(roundSeconds(47 * 60, "up")).toBe(48);
+    expect(roundSeconds(8 * 60, "nearest")).toBe(6);
+    expect(roundSeconds(9 * 60, "nearest")).toBe(12);
+    expect(roundSeconds(11 * 60, "down")).toBe(6);
+  });
+
+  it("never logs less than a tenth of an hour", () => {
+    expect(roundSeconds(0, "up")).toBe(6);
+    expect(roundSeconds(60, "down")).toBe(6);
+  });
+
+  it("writes minutes as tenths of an hour", () => {
+    expect(formatHours(6)).toBe("0.1");
+    expect(formatHours(78)).toBe("1.3");
+    expect(formatHours(120)).toBe("2.0");
   });
 });
 

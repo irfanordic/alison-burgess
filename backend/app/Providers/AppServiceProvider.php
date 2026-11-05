@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Support\Gmail\FakeGmail;
 use App\Support\Gmail\Gmail;
 use App\Support\Gmail\GoogleGmail;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -46,5 +47,11 @@ class AppServiceProvider extends ServiceProvider
 
             return $this->app->isProduction() ? $rule->uncompromised() : $rule;
         });
+
+        // N+1 guard (lesson 24): on your laptop and in tests, reading a relation that
+        // wasn't eager-loaded on a list of models throws, so the mistake shows up in a
+        // test instead of as a slow page for a firm with 2,000 matters. On servers it
+        // stays off: a missing ->with() should make a page slower, never break it.
+        Model::preventLazyLoading($this->app->environment('local', 'testing'));
     }
 }

@@ -3,6 +3,7 @@ import {
   BellRing,
   CalendarDays,
   Clock,
+  Download,
   Columns3,
   FolderKanban,
   Workflow,
@@ -54,6 +55,7 @@ export const NAVIGATION: NavSection[] = [
       { href: "/settings/rates", label: "Rates & invoices", icon: BadgeDollarSign, ability: "view-billing" },
       { href: "/settings/security", label: "Security", icon: ShieldCheck },
       { href: "/settings/audit-log", label: "Audit log", icon: ScrollText, ability: "view-audit-log" },
+      { href: "/settings/export", label: "Export data", icon: Download, ability: "export-firm-data" },
     ],
   },
 ];

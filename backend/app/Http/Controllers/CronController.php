@@ -39,6 +39,7 @@ class CronController extends Controller
         // the sync skips emails it already has), so a late or doubled run does no harm.
         Artisan::call('reminders:send');
         Artisan::call('gmail:sync');
+        Artisan::call('exports:prune');
         Artisan::call('queue:work', ['--stop-when-empty' => true, '--max-time' => self::MAX_SECONDS, '--tries' => 3]);
 
         Log::info('Cron run finished');

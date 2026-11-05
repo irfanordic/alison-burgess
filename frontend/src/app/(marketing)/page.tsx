@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DesignGoals } from "@/components/marketing/design-goals";
+import { DevApiStatus } from "@/components/marketing/dev-api-status";
 import { Faq } from "@/components/marketing/faq";
 import { Features } from "@/components/marketing/features";
 import { FinalCta } from "@/components/marketing/final-cta";
@@ -20,7 +21,8 @@ export const metadata: Metadata = {
  * The public home page. Each section is its own component in
  * src/components/marketing/, so you can redesign, reorder or remove one
  * without touching the others. Nothing here calls the API, so Next.js can
- * build the whole page once, ahead of time, and serve it instantly.
+ * build the whole page once, ahead of time, and serve it instantly
+ * (DevApiStatus only renders under `next dev`).
  */
 export default function Home() {
   return (
@@ -35,6 +37,7 @@ export default function Home() {
       <Pricing />
       <Faq />
       <FinalCta />
+      <DevApiStatus />
     </>
   );
 }

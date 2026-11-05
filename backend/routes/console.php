@@ -3,13 +3,16 @@
 use App\Actions\SendDueReminders;
 use App\Jobs\SyncGmailMailbox;
 use App\Mcp\Servers\FirmServer;
+use App\Models\DataExport;
 use App\Models\GmailAccount;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\BusinessDate;
+use Database\Seeders\LoadTestSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -80,3 +83,42 @@ Artisan::command('mcp:token {email} {--revoke : Delete this user’s MCP tokens 
 
     return 0;
 })->purpose('Issue (or revoke) an access token for the MCP server');
+
+Artisan::command('exports:prune', function () {
+    // Every firm's exports at once (a console command has no logged-in firm).
+    $expired = DataExport::withoutGlobalScopes()
+        ->where('status', DataExport::STATUS_READY)
+        ->where('expires_at', '<=', now())
+        ->get();
+
+    foreach ($expired as $export) {
+        Storage::disk($export->disk)->delete($export->path);
+        $export->forceFill(['status' => DataExport::STATUS_EXPIRED, 'path' => null])->save();
+    }
+
+    $this->info("{$expired->count()} expired export(s) deleted.");
+})->purpose('Delete export ZIPs older than '.DataExport::KEEP_DAYS.' days');
+
+// An export is a copy of every client file; it shouldn't sit in storage for long.
+Schedule::command('exports:prune')->daily()->withoutOverlapping();
+
+Artisan::command('perf:seed {--matters=2000 : How many matters the fictional firm gets}', function () {
+    // Thousands of fake rows: never on a server real people use.
+    if (app()->environment(['production', 'staging'])) {
+        $this->error('perf:seed only runs on a development machine.');
+
+        return 1;
+    }
+    if (User::where('email', LoadTestSeeder::OWNER_EMAIL)->exists()) {
+        $this->info('The load-test firm already exists. Log in as '.LoadTestSeeder::OWNER_EMAIL.'.');
+
+        return 0;
+    }
+
+    $matters = (int) $this->option('matters');
+    $started = microtime(true);
+    (new LoadTestSeeder($matters))->run();
+    $this->info(sprintf('Created a firm with %d matters in %.0fs. Log in as %s / %s.', $matters, microtime(true) - $started, LoadTestSeeder::OWNER_EMAIL, LoadTestSeeder::PASSWORD));
+
+    return 0;
+})->purpose('Create a big fictional firm (2,000 matters) for performance testing');

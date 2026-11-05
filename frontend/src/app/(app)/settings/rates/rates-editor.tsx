@@ -2,6 +2,7 @@
 
 import { Archive, Pencil } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { Field, FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +24,7 @@ export function RatesEditor({ initial, editable }: { initial: RateSettings; edit
   }
 
   async function archive(tier: RateTier) {
-    if (!window.confirm(`Stop offering “${tier.name}”? Matters already using it keep it.`)) return;
+    if (!(await confirmDialog({ title: `Stop offering “${tier.name}”?`, description: "Matters already using it keep it.", confirmLabel: "Stop offering" }))) return;
     setMessage(null);
     const result = await send<RateSettings>("POST", `/api/rate-tiers/${tier.id}/archive`);
     if (!result.ok) setMessage(result.message);

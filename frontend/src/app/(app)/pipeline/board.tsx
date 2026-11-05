@@ -61,7 +61,7 @@ export function Board({ stages, initialMatters }: Props) {
         {announcement}
       </p>
 
-      <div className="flex gap-3 overflow-x-auto pb-3">
+      <div className="flex gap-3 overflow-x-auto pb-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50" tabIndex={0} role="region" aria-label="Pipeline board, scrolls sideways">
         {stages.map((stage) => {
           const cards = matters.filter((m) => m.stage_id === stage.id);
           return (

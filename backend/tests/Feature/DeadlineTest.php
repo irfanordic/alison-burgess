@@ -46,7 +46,7 @@ class DeadlineTest extends TestCase
 
     public function test_a_new_firm_gets_the_starter_rules_unverified(): void
     {
-        $rules = DeadlineRule::query()->orderBy('id')->get();
+        $rules = DeadlineRule::query()->with('stage')->orderBy('id')->get();
 
         $this->assertCount(6, $rules);
         $this->assertTrue($rules->every(fn ($rule) => $rule->verified_at === null));
@@ -239,5 +239,73 @@ class DeadlineTest extends TestCase
         $this->getJson("/api/matters/{$theirs->id}/deadlines")->assertNotFound();
         $this->putJson("/api/matters/{$theirs->id}/key-dates/petition_filed", ['date' => '2026-11-06'])->assertNotFound();
         $this->postJson("/api/deadlines/{$theirDeadline->id}/confirm")->assertNotFound();
+    }
+
+    public function test_a_court_ordered_deadline_can_be_added_by_hand(): void
+    {
+        $matter = $this->matter(PracticeArea::Probate);
+
+        $this->postJson("/api/matters/{$matter->id}/deadlines", [
+            'title' => 'File the inventory',
+            'due_on' => '2026-12-03',
+            'owner' => 'us',
+            'source_citation' => 'Court order of Nov 3',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.manual', true)
+            ->assertJsonPath('data.status', 'confirmed') // a lawyer entered it
+            ->assertJsonPath('data.due_on', '2026-12-03')
+            ->assertJsonMissingPath('data.rule_verified');
+
+        // It shows up wherever deadlines do: the matter, the dashboard, reminders.
+        $this->getJson("/api/matters/{$matter->id}/deadlines")->assertJsonPath('deadlines.0.title', 'File the inventory');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'deadline.created']);
+    }
+
+    public function test_a_paralegals_hand_entered_deadline_waits_for_a_lawyer(): void
+    {
+        $matter = $this->matter(PracticeArea::Probate);
+        $paralegal = $this->member(Role::Paralegal, $this->lawyer->currentFirm);
+
+        $id = $this->actingAs($paralegal)
+            ->postJson("/api/matters/{$matter->id}/deadlines", ['title' => 'Serve notice', 'due_on' => '2026-12-10', 'owner' => 'us'])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'unconfirmed')
+            ->json('data.id');
+
+        $this->actingAs($this->lawyer)->postJson("/api/deadlines/{$id}/confirm")->assertOk()->assertJsonPath('data.status', 'confirmed');
+    }
+
+    public function test_hand_entered_deadlines_need_a_title_date_and_open_matter(): void
+    {
+        $matter = $this->matter(PracticeArea::Probate);
+
+        $this->postJson("/api/matters/{$matter->id}/deadlines", ['owner' => 'us'])->assertJsonValidationErrors(['title', 'due_on']);
+
+        $matter->forceFill(['status' => 'closed'])->save();
+        $this->postJson("/api/matters/{$matter->id}/deadlines", ['title' => 'X', 'due_on' => '2026-12-03', 'owner' => 'us'])->assertConflict();
+    }
+
+    public function test_only_hand_entered_deadlines_can_be_removed(): void
+    {
+        $matter = $this->matter(PracticeArea::Probate);
+        $id = $this->postJson("/api/matters/{$matter->id}/deadlines", ['title' => 'Typo', 'due_on' => '2026-12-03', 'owner' => 'us'])->json('data.id');
+
+        // Confirmed (a lawyer entered it): a paralegal can't remove it.
+        $paralegal = $this->member(Role::Paralegal, $this->lawyer->currentFirm);
+        $this->actingAs($paralegal)->deleteJson("/api/deadlines/{$id}")->assertForbidden();
+        $this->actingAs($this->lawyer)->deleteJson("/api/deadlines/{$id}")->assertNoContent();
+        $this->assertDatabaseMissing('deadlines', ['id' => $id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'deadline.deleted']);
+
+        $calculated = $this->commitmentDeadline($this->matter());
+        $this->deleteJson("/api/deadlines/{$calculated->id}")->assertConflict();
+    }
+
+    public function test_another_firms_matter_cannot_get_deadlines(): void
+    {
+        $theirs = Matter::factory()->for($this->member(Role::Owner)->currentFirm)->create();
+
+        $this->postJson("/api/matters/{$theirs->id}/deadlines", ['title' => 'X', 'due_on' => '2026-12-03', 'owner' => 'us'])->assertNotFound();
     }
 }

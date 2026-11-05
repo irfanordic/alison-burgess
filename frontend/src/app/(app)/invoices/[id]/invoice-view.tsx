@@ -4,6 +4,7 @@ import { Ban, Download, Send, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { Field, FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -33,7 +34,7 @@ export function InvoiceView({ initial, today }: { initial: Invoice; today: strin
   }
 
   async function deleteDraft() {
-    if (!window.confirm("Delete this draft? Its time and expenses go back to unbilled.")) return;
+    if (!(await confirmDialog({ title: "Delete this draft?", description: "Its time and expenses go back to unbilled.", confirmLabel: "Delete draft", destructive: true }))) return;
     const result = await send("DELETE", `/api/invoices/${invoice.id}`);
     if (!result.ok) {
       setError(result.message);
@@ -121,7 +122,7 @@ export function InvoiceView({ initial, today }: { initial: Invoice; today: strin
           {linesBySection(invoice.lines ?? []).map((section) => (
             <section key={section.key} className="space-y-1">
               <h2 className="border-b pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{section.title}</h2>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-ring/50" tabIndex={0} role="region" aria-label="Invoice lines">
                 <table className="w-full min-w-[32rem]">
                   <tbody>
                     {section.lines.map((line) => (
@@ -196,8 +197,9 @@ function IssueForm({ invoice, onIssued }: { invoice: Invoice; onIssued: (invoice
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!window.confirm("Issue this invoice? It gets its number and can no longer be changed, only voided.")) return;
+    // Read the form first: after an await, event.currentTarget is null.
     const dueOn = String(new FormData(event.currentTarget).get("due_on") ?? "");
+    if (!(await confirmDialog({ title: "Issue this invoice?", description: "It gets its number and can no longer be changed, only voided.", confirmLabel: "Issue invoice" }))) return;
     setPending(true);
     setErrors({});
     setMessage(null);

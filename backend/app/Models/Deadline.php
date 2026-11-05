@@ -42,6 +42,12 @@ class Deadline extends Model
         ];
     }
 
+    /** Entered by hand (a court-ordered date), not computed from a deadline rule. */
+    public function isManual(): bool
+    {
+        return $this->deadline_rule_id === null && $this->trigger === null;
+    }
+
     public function status(): string
     {
         return match (true) {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\RedirectIfAuthenticated;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Lets the Next.js frontend use cookie sessions (Sanctum SPA auth) on /api routes.
         $middleware->statefulApi();
+
+        // nosniff, no framing, no-store for logged-in answers (lesson 26).
+        $middleware->append(SecurityHeaders::class);
 
         // When deployed, requests reach us through proxies (Vercel's /backend rewrite, then
         // Render's load balancer). Trusting their X-Forwarded-* headers lets Laravel see

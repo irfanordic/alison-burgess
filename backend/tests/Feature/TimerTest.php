@@ -86,17 +86,91 @@ class TimerTest extends TestCase
         $this->postJson('/api/timer/stop', ['description' => 'Drafted the response'])->assertCreated()->assertJsonPath('data.minutes', 6);
     }
 
-    public function test_a_timer_left_on_for_over_a_day_must_be_discarded(): void
+    public function test_a_timer_left_on_for_over_a_day_must_be_corrected_or_discarded(): void
     {
         $this->postJson('/api/timer', ['matter_id' => $this->matter->id, 'description' => 'Drafting']);
         $this->travel(25)->hours();
 
-        $this->postJson('/api/timer/stop')->assertUnprocessable();
+        $this->postJson('/api/timer/stop')
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'This timer ran for more than 24 hours, so it was probably left on. Correct the time, then stop it again.');
         $this->assertDatabaseCount('time_entries', 0);
 
+        // Correct it to the real 2 hours, then stop: no need to throw it away and retype it.
+        $this->putJson('/api/timer', ['elapsed_seconds' => 2 * 3600])->assertOk();
+        $this->postJson('/api/timer/stop')->assertCreated()->assertJsonPath('data.minutes', 120);
+
+        // Discarding still works too.
+        $this->postJson('/api/timer', ['matter_id' => $this->matter->id]);
         $this->deleteJson('/api/timer')->assertNoContent();
         $this->assertDatabaseCount('timers', 0);
-        $this->assertDatabaseCount('time_entries', 0);
+        $this->assertDatabaseCount('time_entries', 1);
+    }
+
+    public function test_the_description_is_saved_while_the_timer_runs(): void
+    {
+        $this->postJson('/api/timer', ['matter_id' => $this->matter->id]);
+        $this->putJson('/api/timer', ['description' => 'Reviewing the will'])->assertOk()->assertJsonPath('data.description', 'Reviewing the will');
+        $this->travel(10)->minutes();
+
+        // Typed in the panel earlier, so stopping needs nothing more.
+        $this->postJson('/api/timer/stop')->assertCreated()->assertJsonPath('data.description', 'Reviewing the will');
+    }
+
+    public function test_a_paused_timer_stops_counting_until_resumed(): void
+    {
+        $this->postJson('/api/timer', ['matter_id' => $this->matter->id, 'description' => 'Drafting the petition']);
+        $this->travel(10)->minutes();
+
+        $this->putJson('/api/timer', ['paused' => true])->assertOk()->assertJsonPath('data.paused', true)->assertJsonPath('data.elapsed_seconds', 600);
+        $this->travel(30)->minutes(); // a call about another case
+        $this->getJson('/api/timer')->assertJsonPath('data.elapsed_seconds', 600);
+
+        $this->putJson('/api/timer', ['paused' => false])->assertOk()->assertJsonPath('data.paused', false);
+        $this->travel(8)->minutes();
+
+        $this->postJson('/api/timer/stop')->assertCreated()->assertJsonPath('data.minutes', 18);
+    }
+
+    public function test_the_time_so_far_can_be_corrected(): void
+    {
+        $this->travelTo('2026-11-04 14:00:00');
+        $this->postJson('/api/timer', ['matter_id' => $this->matter->id, 'description' => 'Call with the court clerk']);
+        $this->travel(5)->minutes();
+
+        // "I forgot to start it: it's been 45 minutes."
+        $this->putJson('/api/timer', ['elapsed_seconds' => 45 * 60])->assertOk()->assertJsonPath('data.elapsed_seconds', 45 * 60);
+        $this->travel(3)->minutes();
+
+        $this->postJson('/api/timer/stop')->assertCreated()->assertJsonPath('data.minutes', 48);
+        $this->putJson('/api/timer', ['elapsed_seconds' => 60])->assertNotFound();
+    }
+
+    public function test_a_correction_reaching_into_yesterday_dates_the_work_yesterday(): void
+    {
+        $this->travelTo('2026-11-05 05:30:00'); // 12:30 AM on the 5th in Boston
+        $this->postJson('/api/timer', ['matter_id' => $this->matter->id, 'description' => 'Late-night filing']);
+        $this->putJson('/api/timer', ['elapsed_seconds' => 3600]); // started at 11:30 PM on the 4th
+
+        $this->postJson('/api/timer/stop')->assertJsonPath('data.worked_on', '2026-11-04');
+    }
+
+    public function test_corrections_are_limited_to_a_day(): void
+    {
+        $this->postJson('/api/timer', ['matter_id' => $this->matter->id]);
+
+        $this->putJson('/api/timer', ['elapsed_seconds' => 24 * 3600 + 1])->assertJsonValidationErrors('elapsed_seconds');
+        $this->putJson('/api/timer', ['elapsed_seconds' => -5])->assertJsonValidationErrors('elapsed_seconds');
+    }
+
+    public function test_the_timer_tells_the_browser_how_the_firm_rounds(): void
+    {
+        $this->lawyer->currentFirm->forceFill(['time_rounding' => 'nearest'])->save();
+
+        $this->postJson('/api/timer', ['matter_id' => $this->matter->id])
+            ->assertJsonPath('data.rounding', 'nearest')
+            ->assertJsonPath('data.paused', false)
+            ->assertJsonPath('data.matter.payer_type', 'private_hourly');
     }
 
     public function test_the_entry_is_dated_by_the_day_in_boston_not_utc(): void

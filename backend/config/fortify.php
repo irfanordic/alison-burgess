@@ -101,7 +101,9 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    // auth-forms: rate limits for sign-up and password reset (FortifyServiceProvider). Login and
+    // two-factor have their own limiters below.
+    'middleware' => ['web', 'throttle:auth-forms'],
 
     /*
     |--------------------------------------------------------------------------
