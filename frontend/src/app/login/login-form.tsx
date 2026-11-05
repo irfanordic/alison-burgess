@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form";
+import { PasswordField } from "@/components/password-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { send } from "@/lib/client-api";
 import { safeNextPath } from "@/lib/safe-redirect";
@@ -116,7 +117,7 @@ export function LoginForm({ alternative }: { alternative?: ReactNode }) {
         )}
         <FormError message={message} />
         <Field label="Email" name="email" type="email" autoComplete="email" required autoFocus error={errors.email} />
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required error={errors.password} />
+        <PasswordField label="Password" name="password" autoComplete="current-password" required error={errors.password} />
         <SubmitButton pending={pending}>Log in</SubmitButton>
         <Link href="/forgot-password" className="block text-sm text-muted-foreground underline underline-offset-4">
           Forgot your password?

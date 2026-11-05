@@ -36,6 +36,7 @@ class SecurityTest extends TestCase
         'auth/google/callback' => 'checks the one-time state',
         'gmail/callback' => 'checks the session and one-time state itself',
         'sanctum/csrf-cookie' => 'hands out the CSRF cookie',
+        'mcp' => 'POST needs a Bearer token (Sanctum, mcp:use ability); GET and DELETE only answer 405',
         '_boost/browser-logs' => 'development tool; not installed in production (composer --no-dev)',
     ];
 

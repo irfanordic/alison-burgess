@@ -2,7 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Field, FormError, SubmitButton } from "@/components/form";
+import { FormError, SubmitButton } from "@/components/form";
+import { PasswordField } from "@/components/password-field";
 import { send } from "@/lib/client-api";
 
 export function ResetPasswordForm() {
@@ -43,8 +44,8 @@ export function ResetPasswordForm() {
       <p className="text-sm text-muted-foreground">
         For <strong className="text-foreground">{email}</strong>
       </p>
-      <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={12} required autoFocus error={errors.password} />
-      <Field label="Type it again" name="password_confirmation" type="password" autoComplete="new-password" minLength={12} required />
+      <PasswordField label="New password" name="password" autoComplete="new-password" minLength={12} required autoFocus error={errors.password} />
+      <PasswordField label="Type it again" name="password_confirmation" autoComplete="new-password" minLength={12} required />
       <SubmitButton pending={pending}>Save new password</SubmitButton>
     </form>
   );
