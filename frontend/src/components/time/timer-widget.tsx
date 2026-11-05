@@ -4,6 +4,7 @@ import { Pause, Play, Square, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Button } from "@/components/ui/button";
@@ -290,7 +291,7 @@ function RunningPanel({ timer, elapsed, switchTo, onClose, onDone }: RunningProp
   }
 
   async function discard() {
-    if (!window.confirm("Discard this timer? The time won’t be logged.")) return;
+    if (!(await confirmDialog({ title: "Discard this timer?", description: "The time won’t be logged.", confirmLabel: "Discard", destructive: true }))) return;
     setPending("discard");
     const result = await send("DELETE", "/api/timer");
     setPending(null);

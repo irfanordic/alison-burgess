@@ -3,6 +3,7 @@
 import { RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ export function ReopenMatterButton({ matterId }: { matterId: number }) {
   const [message, setMessage] = useState<string | null>(null);
 
   async function reopen() {
-    if (!window.confirm("Reopen this matter? Its deadlines and tasks come back to the dashboard and can be changed again.")) return;
+    if (!(await confirmDialog({ title: "Reopen this matter?", description: "Its deadlines and tasks come back to the dashboard and can be changed again.", confirmLabel: "Reopen matter" }))) return;
     setPending(true);
     setMessage(null);
     const result = await send("POST", `/api/matters/${matterId}/reopen`);
