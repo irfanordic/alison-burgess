@@ -85,9 +85,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           {steps && (
             <>
               <SetupCard href="/settings/rates" icon={<BadgeDollarSign className="size-4" />} title="Set your rates" description="Your hourly rate, and any reduced or pro bono tiers." done={steps.rates} />
-              <SetupCard href="/settings/email" icon={<Mail className="size-4" />} title="Set your Gmail" description="Your emails, filings, enquiries" done={steps.gmail} />
-              <SetupCard href="/settings/rates" icon={<ReceiptText className="size-4" />} title="Set your Invoice Settings" description="Your invoice rates, and any other special cases." done={steps.invoice_details} />
-              <SetupCard href="/matters/new" icon={<FolderPlus className="size-4" />} title="Create your first Matter" description="your first Case." done={steps.first_matter} />
+              <SetupCard href="/settings/rates" icon={<ReceiptText className="size-4" />} title="Add your invoice details" description="The address and payment terms printed on every invoice." done={steps.invoice_details} />
+              <SetupCard href="/settings/email" icon={<Mail className="size-4" />} title="Connect Gmail" description="File client emails and attachments straight into their matters." done={steps.gmail} />
+              <SetupCard href="/matters/new" icon={<FolderPlus className="size-4" />} title="Open your first matter" description="Start with one real case." done={steps.first_matter} />
             </>
           )}
           {canManageTeam && (

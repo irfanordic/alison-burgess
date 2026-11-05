@@ -28,12 +28,10 @@ class OnboardingTest extends TestCase
         $lawyer = $this->member(Role::Lawyer, $this->owner->currentFirm);
 
         $this->actingAs($lawyer)->getJson('/api/onboarding')->assertForbidden();
-
     }
 
     public function test_a_brand_new_firm_has_nothing_done(): void
     {
-
         $this->getJson('/api/onboarding')->assertOk()->assertExactJson(['data' => [
             'rates' => false,
             'gmail' => false,
