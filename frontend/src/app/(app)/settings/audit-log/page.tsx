@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { TableSkeleton } from "@/components/loading/skeletons";
 import { Pagination } from "@/components/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { auditLink, describeChanges } from "@/lib/audit";
 import { pageParam } from "@/lib/pagination";
 import { backendGet } from "@/lib/server-api";
 
@@ -13,6 +15,10 @@ type AuditEntry = {
   action: string;
   user: { id: number; name: string } | null;
   ip_address: string | null;
+  subject_type: string | null;
+  subject_id: number | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
   metadata: Record<string, unknown> | null;
   created_at: string;
 };
@@ -74,10 +80,10 @@ async function AuditTable({ searchParams }: { searchParams: PageProps<"/settings
                 <TableCell>{entry.user?.name ?? "—"}</TableCell>
                 <TableCell>
                   {describe(entry.action)}
-                  <span className="ml-2 font-mono text-xs text-muted-foreground">{entry.action}</span>
+                  <span className="block font-mono text-xs text-muted-foreground">{entry.action}</span>
                 </TableCell>
-                <TableCell className="hidden font-mono text-xs text-muted-foreground sm:table-cell">
-                  {entry.metadata ? JSON.stringify(entry.metadata) : entry.ip_address}
+                <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
+                  <Details entry={entry} />
                 </TableCell>
               </TableRow>
             ))}
@@ -85,6 +91,32 @@ async function AuditTable({ searchParams }: { searchParams: PageProps<"/settings
         </Table>
       </div>
       <Pagination path="/settings/audit-log" page={page} lastPage={data.last_page} perPage={data.per_page} total={data.total} noun="entries" />
+    </div>
+  );
+}
+
+/** Readable before → after lines, a link to the record when it has a page, or the IP for sign-ins. */
+function Details({ entry }: { entry: AuditEntry }) {
+  const lines = describeChanges(entry);
+  const href = auditLink(entry.subject_type, entry.subject_id);
+  return (
+    <div className="space-y-0.5">
+      {lines.length > 0 ? (
+        <ul className="space-y-0.5">
+          {lines.map((line) => (
+            <li key={line} className="break-words">
+              {line}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        entry.ip_address && <p>From {entry.ip_address}</p>
+      )}
+      {href && (
+        <Link href={href} className="underline underline-offset-4 hover:text-foreground">
+          Open record
+        </Link>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TableSkeleton } from "@/components/loading/skeletons";
+import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -77,16 +78,16 @@ async function MatterList({ searchParams }: { searchParams: PageProps<"/matters"
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input name="q" type="search" defaultValue={q} placeholder="Title, number or person" aria-label="Search matters" className="h-9 pl-8" />
           </div>
-          <select name="practice_area" defaultValue={area} aria-label="Practice area" className={cn(selectClass, "w-auto")}>
+          <AutoSubmitSelect name="practice_area" defaultValue={area} aria-label="Practice area" className={cn(selectClass, "w-auto")}>
             <option value="">All practice areas</option>
             {PRACTICE_AREAS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
-          </select>
+          </AutoSubmitSelect>
           <button type="submit" className={buttonVariants({ variant: "outline", className: "h-9" })}>
-            Filter
+            Search
           </button>
         </Form>
       </div>
@@ -115,9 +116,10 @@ async function MatterList({ searchParams }: { searchParams: PageProps<"/matters"
             </TableHeader>
             <TableBody>
               {data.data.map((matter) => (
-                <TableRow key={matter.id}>
+                // The title link stretches over the whole row (its ::after box), so any part of the row opens the matter.
+                <TableRow key={matter.id} className="relative">
                   <TableCell>
-                    <Link href={`/matters/${matter.id}`} className="font-medium hover:underline">
+                    <Link href={`/matters/${matter.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
                       {matter.title}
                     </Link>
                     <p className="flex items-center gap-2 text-xs text-muted-foreground">
