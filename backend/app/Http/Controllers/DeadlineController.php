@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ApplyDeadlineRules;
+use App\Enums\DeadlineOwner;
 use App\Enums\TriggerDate;
 use App\Http\Resources\DeadlineResource;
 use App\Models\Deadline;
@@ -12,6 +13,7 @@ use App\Models\MatterKeyDate;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -104,6 +106,62 @@ class DeadlineController extends Controller
         });
 
         return DeadlineResource::make($deadline->load(['rule', 'confirmer:id,name']))->response();
+    }
+
+    /**
+     * POST /api/matters/{matter}/deadlines — a deadline no rule produces: "File the inventory
+     * by Dec 3 (court order)". Confirmed at once by someone who may confirm deadlines;
+     * a paralegal's entry waits for a lawyer, like a calculated one.
+     */
+    public function store(Request $request, Matter $matter): JsonResponse
+    {
+        if (! $matter->isOpen()) {
+            return response()->json(['message' => 'A closed matter’s dates can’t change.'], 409);
+        }
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'due_on' => ['required', 'date_format:Y-m-d'],
+            'owner' => ['required', Rule::enum(DeadlineOwner::class)],
+            'source_citation' => ['nullable', 'string', 'max:255'],
+        ], [
+            'title.required' => 'Say what’s due (e.g. "File the inventory").',
+            'due_on.required' => 'Enter the date it’s due.',
+        ]);
+
+        $confirms = $request->user()->can('confirm-deadlines');
+        $deadline = new Deadline([...$data, 'computed_on' => $data['due_on']]);
+        $deadline->forceFill([
+            'matter_id' => $matter->id,
+            'confirmed_at' => $confirms ? now() : null,
+            'confirmed_by' => $confirms ? $request->user()->id : null,
+        ])->save();
+
+        Audit::record('deadline.created', $deadline, after: Arr::only($deadline->getAttributes(), ['title', 'due_on', 'owner', 'source_citation']));
+
+        return DeadlineResource::make($deadline->load(['rule', 'confirmer:id,name']))->response()->setStatusCode(201);
+    }
+
+    /**
+     * DELETE /api/deadlines/{deadline} — remove a hand-entered deadline added by mistake.
+     * Calculated ones follow their rules and can't be removed; a confirmed one needs a lawyer.
+     */
+    public function destroy(Request $request, Deadline $deadline): JsonResponse
+    {
+        if (! $deadline->isManual()) {
+            return response()->json(['message' => 'This deadline comes from a rule. Change the key date it counts from instead.'], 409);
+        }
+        if (! $deadline->matter->isOpen()) {
+            return response()->json(['message' => 'This matter is closed.'], 409);
+        }
+        if ($deadline->confirmed_at !== null) {
+            Gate::authorize('confirm-deadlines');
+        }
+
+        Audit::record('deadline.deleted', $deadline, before: Arr::only($deadline->getAttributes(), ['title', 'due_on', 'owner']));
+        $deadline->delete();
+
+        return response()->json(null, 204);
     }
 
     /** @return array{key_dates: list<array{key: string, label: string, date: ?string}>, deadlines: array<int, mixed>} */

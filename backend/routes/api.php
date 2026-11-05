@@ -89,7 +89,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/matters/{matter}/participants/{participant}', [MatterParticipantController::class, 'destroy'])->scopeBindings();
     Route::get('/matters/{matter}/deadlines', [DeadlineController::class, 'index']);
     Route::put('/matters/{matter}/key-dates/{trigger}', [DeadlineController::class, 'setKeyDate']);
+    Route::post('/matters/{matter}/deadlines', [DeadlineController::class, 'store']);
     Route::post('/deadlines/{deadline}/confirm', [DeadlineController::class, 'confirm']);
+    Route::delete('/deadlines/{deadline}', [DeadlineController::class, 'destroy']);
     Route::get('/matters/{matter}/tasks', [TaskController::class, 'index']);
     Route::post('/matters/{matter}/tasks', [TaskController::class, 'store']);
     Route::put('/tasks/{task}', [TaskController::class, 'update']);

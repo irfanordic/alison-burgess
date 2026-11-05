@@ -192,6 +192,8 @@ export type Deadline = {
   adjustment_note: string | null;
   rule_summary: string | null;
   source_citation: string | null;
+  /** Typed in by a person (a court-ordered date), not calculated from a rule. */
+  manual: boolean;
   rule_verified?: boolean;
   trigger: string | null;
   trigger_label: string | null;

@@ -40,7 +40,9 @@ class DeadlineResource extends JsonResource
             'adjustment_note' => $this->adjustment_note,
             'rule_summary' => $this->ruleSummary(),
             'source_citation' => $this->source_citation,
-            'rule_verified' => $this->whenLoaded('rule', fn () => $this->rule?->verified_at !== null),
+            // Typed in by a person (e.g. a date the court ordered), not worked out from a rule.
+            'manual' => $this->isManual(),
+            'rule_verified' => $this->when(! $this->isManual() && $this->relationLoaded('rule'), fn () => $this->rule?->verified_at !== null),
             'trigger' => $this->trigger?->value,
             'trigger_label' => $this->trigger?->label(),
             'trigger_date' => $this->computation['trigger_date'] ?? null,
