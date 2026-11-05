@@ -74,7 +74,7 @@ export function LoginForm({ alternative }: { alternative?: ReactNode }) {
   if (step === "two-factor") {
     return (
       <form method="post" onSubmit={submit} className="space-y-4" key={useRecoveryCode ? "recovery" : "code"}>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           {useRecoveryCode
             ? "Enter one of your saved recovery codes."
             : "Enter the 6-digit code from your authenticator app."}
@@ -99,7 +99,7 @@ export function LoginForm({ alternative }: { alternative?: ReactNode }) {
         <button
           type="button"
           onClick={() => setUseRecoveryCode((v) => !v)}
-          className="block text-sm text-zinc-600 underline underline-offset-4 dark:text-zinc-400"
+          className="block text-sm text-muted-foreground underline underline-offset-4"
         >
           {useRecoveryCode ? "Use an authenticator code instead" : "Use a recovery code instead"}
         </button>

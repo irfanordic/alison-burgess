@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ContactPicker } from "@/components/contact-picker";
@@ -9,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import { PAYER_TYPES, PRACTICE_AREAS, selectClass } from "@/lib/matters";
 import { centsToInput, formatMoney, parseMoney } from "@/lib/time";
-import type { Contact, Matter, RateTier } from "@/lib/types";
+import type { Contact, Matter, PayerType, RateTier } from "@/lib/types";
 import { Spinner } from "@/components/loading/spinner";
 
 type Option = { id: number; label: string };
@@ -22,17 +23,31 @@ type Props = {
   rateTiers: RateTier[] | null;
 };
 
-function Select({ id, label, error, children, ...props }: React.ComponentProps<"select"> & { id: string; label: string; error?: string[] }) {
+function Select({ id, label, error, hint, children, ...props }: React.ComponentProps<"select"> & { id: string; label: string; error?: string[]; hint?: React.ReactNode }) {
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <select id={id} name={id} aria-invalid={error ? true : undefined} className={selectClass} {...props}>
+      <select id={id} name={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={selectClass} {...props}>
         {children}
       </select>
-      {error && <p className="text-sm text-destructive">{error[0]}</p>}
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error[0]}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${id}-hint`} className="text-xs text-amber-700 dark:text-amber-400">
+            {hint}
+          </p>
+        )
+      )}
     </div>
   );
 }
+
+/** Payer types that charge a flat fee, so the fee box only shows when it means something. */
+const FLAT_FEE_PAYERS: PayerType[] = ["private_flat_fee", "private_flat_fee_hourly"];
 
 /** Open a new matter (no `matter`) or edit one. The client is chosen only when opening. */
 export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Props) {
@@ -42,6 +57,10 @@ export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Prop
   const [message, setMessage] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const defaultTier = rateTiers?.find((tier) => tier.is_default);
+  // New matters start with nothing chosen: a silent "Estate planning, flat fee" default gets saved by accident.
+  const [payer, setPayer] = useState<PayerType | "">(matter?.payer_type ?? "");
+  const [conflictCheckId, setConflictCheckId] = useState<string>(matter?.conflict_check?.id ? String(matter.conflict_check.id) : "");
+  const showFlatFee = rateTiers !== null && (FLAT_FEE_PAYERS.includes(payer as PayerType) || matter?.flat_fee_cents != null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,7 +68,7 @@ export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Prop
     // The box is in dollars; the API wants cents (and doesn't know a "flat_fee" field).
     const { flat_fee: flatFeeText = "", ...fields } = form;
     const flatFee = flatFeeText ? parseMoney(flatFeeText) : null;
-    if (rateTiers && flatFeeText && flatFee === null) {
+    if (showFlatFee && flatFeeText && flatFee === null) {
       setErrors({ flat_fee_cents: ["Enter the fee like 2500 or 2500.50."] });
       return;
     }
@@ -59,7 +78,8 @@ export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Prop
       conflict_check_id: fields.conflict_check_id || null,
       opened_on: fields.opened_on || null,
       ...(rateTiers ? { rate_tier_id: fields.rate_tier_id ? Number(fields.rate_tier_id) : null } : {}),
-      ...(rateTiers ? { flat_fee_cents: flatFee } : {}),
+      // Only sent when the box is shown; otherwise an existing fee is left alone.
+      ...(showFlatFee ? { flat_fee_cents: flatFee } : {}),
       ...(matter ? {} : { client_contact_id: client?.id ?? null }),
     };
 
@@ -90,14 +110,24 @@ export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Prop
       {!matter && <ContactPicker label="Client" value={client} onChange={setClient} error={errors.client_contact_id} />}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Select id="practice_area" label="Practice area" defaultValue={matter?.practice_area ?? "estate_planning"} error={errors.practice_area}>
+        <Select id="practice_area" label="Practice area" defaultValue={matter?.practice_area ?? ""} required error={errors.practice_area}>
+          {!matter && (
+            <option value="" disabled>
+              Choose…
+            </option>
+          )}
           {PRACTICE_AREAS.map((area) => (
             <option key={area.value} value={area.value}>
               {area.label}
             </option>
           ))}
         </Select>
-        <Select id="payer_type" label="Who pays" defaultValue={matter?.payer_type ?? "private_flat_fee"} error={errors.payer_type}>
+        <Select id="payer_type" label="Who pays" value={payer} onChange={(event) => setPayer(event.target.value as PayerType)} required error={errors.payer_type}>
+          {!matter && (
+            <option value="" disabled>
+              Choose…
+            </option>
+          )}
           {PAYER_TYPES.map((payer) => (
             <option key={payer.value} value={payer.value}>
               {payer.label}
@@ -118,9 +148,9 @@ export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Prop
             )}
           </Select>
         )}
-        {rateTiers && (
+        {showFlatFee && (
           <Field
-            label="Flat fee ($, for flat-fee matters)"
+            label="Flat fee ($)"
             name="flat_fee"
             inputMode="decimal"
             placeholder="2500"
@@ -138,7 +168,23 @@ export function MatterForm({ matter, teammates, clearedChecks, rateTiers }: Prop
         </Select>
         <Field label="Opened on" name="opened_on" type="date" defaultValue={matter?.opened_on ?? ""} error={errors.opened_on} />
         <Field label="Docket number (optional)" name="docket_number" defaultValue={matter?.docket_number ?? ""} error={errors.docket_number} />
-        <Select id="conflict_check_id" label="Conflict check (optional)" defaultValue={matter?.conflict_check?.id ?? ""} error={errors.conflict_check_id}>
+        <Select
+          id="conflict_check_id"
+          label="Conflict check"
+          value={conflictCheckId}
+          onChange={(event) => setConflictCheckId(event.target.value)}
+          error={errors.conflict_check_id}
+          hint={
+            conflictCheckId === "" && (
+              <>
+                None linked. Check for conflicts before taking on a client.{" "}
+                <Link href="/conflicts/new" target="_blank" rel="noopener" className="underline underline-offset-4">
+                  Run a check (new tab)
+                </Link>
+              </>
+            )
+          }
+        >
           <option value="">— None linked —</option>
           {clearedChecks.map((check) => (
             <option key={check.id} value={check.id}>

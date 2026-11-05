@@ -36,7 +36,7 @@ cp .env.example .env.local                         # first time only
 pnpm dev
 ```
 
-The home page shows a green "API and database connected" line when all three pieces are running.
+The home page shows a green "API and database connected" line when all three pieces are running (local development only; visitors to the real site don't see it).
 
 **Demo logins:** the seeder creates a fictional firm with an owner, a lawyer and a paralegal. Emails and the shared demo password are listed at the top of `backend/database/seeders/DatabaseSeeder.php`. Reset everything with `php artisan migrate:fresh --seed`.
 
