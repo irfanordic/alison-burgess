@@ -60,6 +60,18 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const areaStages = (stages.data?.data ?? []).filter((stage) => stage.practice_area === matter.practice_area);
   const isOpen = matter.status === "open";
   const canSeeBilling = me.abilities.includes("view-billing");
+  const showBilling = canSeeBilling && billing.status === 200 && Boolean(billing.data);
+  const clients = (matter.participants ?? []).filter((p) => p.role === "client").map((p) => p.contact);
+  const sections = [
+    { id: "deadlines", label: "Deadlines" },
+    { id: "hearings", label: "Hearings" },
+    { id: "tasks", label: "Tasks" },
+    { id: "time", label: "Time" },
+    ...(showBilling ? [{ id: "billing", label: "Billing" }] : []),
+    { id: "documents", label: "Documents" },
+    { id: "emails", label: "Emails" },
+    { id: "people", label: "People" },
+  ];
 
   const details: [string, React.ReactNode][] = [
     ["Practice area", matter.practice_area_label],
@@ -94,6 +106,26 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
               {matter.title}
               <Badge variant={isOpen ? "default" : "secondary"}>{isOpen ? "Open" : "Closed"}</Badge>
             </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {clients.length > 0 ? (
+                <>
+                  {clients.length === 1 ? "Client" : "Clients"}:{" "}
+                  {clients.map((client, index) => (
+                    <span key={client.id}>
+                      {index > 0 && ", "}
+                      <Link href={`/contacts/${client.id}`} className="font-medium text-foreground hover:underline">
+                        {client.display_name}
+                      </Link>
+                    </span>
+                  ))}
+                </>
+              ) : (
+                <span className="text-amber-700 dark:text-amber-400">No client linked</span>
+              )}
+              {" · "}
+              {matter.practice_area_label}
+              {matter.responsible_user && <> · {matter.responsible_user.name}</>}
+            </p>
           </div>
           <div className="flex flex-wrap items-start gap-2">
             {/* Time is logged on closed matters too (the closing letter is still work). */}
@@ -108,9 +140,21 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
         </div>
       </div>
 
+      <nav aria-label="Sections of this matter" className="sticky top-0 z-10 -mx-1 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur">
+        <ul className="flex gap-1 text-sm whitespace-nowrap">
+          {sections.map((section) => (
+            <li key={section.id}>
+              <a href={`#${section.id}`} className="inline-block rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                {section.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-6">
-          <Card>
+          <Card id="deadlines" className="scroll-mt-16">
             <CardHeader>
               <CardTitle className="text-base"><h2>Deadlines</h2></CardTitle>
             </CardHeader>
@@ -126,7 +170,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="hearings" className="scroll-mt-16">
             <CardHeader>
               <CardTitle className="text-base"><h2>Hearings &amp; meetings</h2></CardTitle>
             </CardHeader>
@@ -141,7 +185,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="tasks" className="scroll-mt-16">
             <CardHeader>
               <CardTitle className="text-base"><h2>Tasks</h2></CardTitle>
             </CardHeader>
@@ -156,7 +200,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="time" className="scroll-mt-16">
             <CardHeader>
               <CardTitle className="text-base"><h2>Time</h2></CardTitle>
             </CardHeader>
@@ -172,8 +216,8 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          {canSeeBilling && billing.status === 200 && billing.data && (
-            <Card>
+          {showBilling && billing.data && (
+            <Card id="billing" className="scroll-mt-16">
               <CardHeader>
                 <CardTitle className="text-base"><h2>Billing</h2></CardTitle>
               </CardHeader>
@@ -183,7 +227,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </Card>
           )}
 
-          <Card>
+          <Card id="documents" className="scroll-mt-16">
             <CardHeader>
               <CardTitle className="text-base"><h2>Documents</h2></CardTitle>
             </CardHeader>
@@ -198,7 +242,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="emails" className="scroll-mt-16">
             <CardHeader>
               <CardTitle className="text-base"><h2>Emails</h2></CardTitle>
             </CardHeader>
@@ -212,7 +256,7 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="people" className="scroll-mt-16">
             <CardHeader>
               <CardTitle className="text-base"><h2>People involved</h2></CardTitle>
             </CardHeader>

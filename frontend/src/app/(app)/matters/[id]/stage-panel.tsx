@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormError } from "@/components/form";
+import { Spinner } from "@/components/loading/spinner";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { send } from "@/lib/client-api";
 import { selectClass } from "@/lib/matters";
@@ -22,6 +24,9 @@ export function StagePanel({ matterId, currentStageId, stages, history, editable
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Picking a stage only *proposes* the move: moving can add deadlines, so it takes a second, deliberate click.
+  const [chosen, setChosen] = useState<number | null>(null);
+  const target = stages.find((stage) => stage.id === chosen);
 
   async function move(stageId: number) {
     setPending(true);
@@ -32,6 +37,7 @@ export function StagePanel({ matterId, currentStageId, stages, history, editable
       setError(result.errors.stage_id?.[0] ?? result.message);
       return;
     }
+    setChosen(null);
     router.refresh();
   }
 
@@ -44,9 +50,12 @@ export function StagePanel({ matterId, currentStageId, stages, history, editable
           <Label htmlFor="stage">Current stage</Label>
           <select
             id="stage"
-            value={currentStageId ?? ""}
+            value={chosen ?? currentStageId ?? ""}
             disabled={pending}
-            onChange={(event) => void move(Number(event.target.value))}
+            onChange={(event) => {
+              const id = Number(event.target.value);
+              setChosen(id === currentStageId ? null : id);
+            }}
             className={selectClass}
           >
             {stages.map((stage) => (
@@ -55,6 +64,22 @@ export function StagePanel({ matterId, currentStageId, stages, history, editable
               </option>
             ))}
           </select>
+          {target && (
+            <div className="space-y-2 rounded-md bg-muted/50 p-2.5">
+              <p>
+                Move to <strong>{target.name}</strong>? Its deadline rules may add new deadlines.
+              </p>
+              <div className="flex gap-2">
+                <Button className="h-8" disabled={pending} onClick={() => void move(target.id)}>
+                  {pending && <Spinner />}
+                  Move
+                </Button>
+                <Button variant="ghost" className="h-8" disabled={pending} onClick={() => setChosen(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <p>
