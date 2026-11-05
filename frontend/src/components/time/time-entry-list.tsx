@@ -3,6 +3,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { Spinner } from "@/components/loading/spinner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ function Row({ entry, today, canSeeBilling, show, payer, onChanged, onDeleted }:
   const [error, setError] = useState<string | null>(null);
 
   async function remove() {
-    if (!window.confirm("Delete this time entry?")) return;
+    if (!(await confirmDialog({ title: "Delete this time entry?", description: entry.description, confirmLabel: "Delete entry", destructive: true }))) return;
     setDeleting(true);
     const result = await send("DELETE", `/api/time-entries/${entry.id}`);
     setDeleting(false);

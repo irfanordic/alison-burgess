@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp, Check, Pencil, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { FormError } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,7 +88,9 @@ export function StageEditor({ area, areaLabel, stages }: Props) {
                   variant="ghost"
                   aria-label={`Delete ${stage.name}`}
                   disabled={pending}
-                  onClick={() => window.confirm(`Delete the "${stage.name}" stage from ${areaLabel}?`) && void run(send("DELETE", `/api/stages/${stage.id}`))}
+                  onClick={async () => {
+                    if (await confirmDialog({ title: `Delete the “${stage.name}” stage?`, description: `It's removed from ${areaLabel}.`, confirmLabel: "Delete stage", destructive: true })) void run(send("DELETE", `/api/stages/${stage.id}`));
+                  }}
                 >
                   <Trash2 />
                 </Button>

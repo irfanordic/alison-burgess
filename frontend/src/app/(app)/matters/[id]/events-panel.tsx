@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { Field, FormError } from "@/components/form";
 import { Spinner } from "@/components/loading/spinner";
 import { Button } from "@/components/ui/button";
@@ -90,7 +91,7 @@ function EventRow({ event, editable, onChange }: { event: MatterEvent; editable:
   const [error, setError] = useState<string | null>(null);
 
   async function cancel() {
-    if (!window.confirm(`Cancel “${event.title}” on ${formatDate(event.date)}? It stays in the history.`)) return;
+    if (!(await confirmDialog({ title: `Cancel “${event.title}” on ${formatDate(event.date)}?`, description: "It stays in the matter's history.", confirmLabel: "Cancel it", cancelLabel: "Keep it", destructive: true }))) return;
     setPending(true);
     setError(null);
     const result = await send<{ data: MatterEvent }>("POST", `/api/events/${event.id}/cancel`);
