@@ -4,9 +4,11 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TableSkeleton } from "@/components/loading/skeletons";
+import { Pagination } from "@/components/pagination";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { pageParam } from "@/lib/pagination";
 import { backendGet } from "@/lib/server-api";
 import type { Contact, Paginated } from "@/lib/types";
 
@@ -36,16 +38,14 @@ export default function ContactsPage({ searchParams }: PageProps<"/contacts">) {
 async function ContactList({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
-  const page = typeof params.page === "string" ? params.page : "1";
+  const page = pageParam(params.page);
 
-  const query = new URLSearchParams({ page, ...(q ? { q } : {}) });
+  const query = new URLSearchParams({ page: String(page), ...(q ? { q } : {}) });
   const { data } = await backendGet<Paginated<Contact>>(`/api/contacts?${query}`);
 
   if (!data) {
     return <p className="text-sm text-destructive">Couldn&apos;t load contacts. Please refresh.</p>;
   }
-
-  const pageLink = (target: number) => `/contacts?${new URLSearchParams({ page: String(target), ...(q ? { q } : {}) })}`;
 
   return (
     <div className="space-y-4">
@@ -95,25 +95,7 @@ async function ContactList({ searchParams }: { searchParams: SearchParams }) {
         </div>
       )}
 
-      {data.meta.last_page > 1 && (
-        <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">
-            Page {data.meta.current_page} of {data.meta.last_page} · {data.meta.total} contacts
-          </span>
-          <div className="flex gap-2">
-            {data.meta.current_page > 1 && (
-              <Link href={pageLink(data.meta.current_page - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                Previous
-              </Link>
-            )}
-            {data.meta.current_page < data.meta.last_page && (
-              <Link href={pageLink(data.meta.current_page + 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                Next
-              </Link>
-            )}
-          </div>
-        </nav>
-      )}
+      <Pagination path="/contacts" filters={{ q }} page={page} lastPage={data.meta.last_page} perPage={data.meta.per_page} total={data.meta.total} noun="contacts" />
     </div>
   );
 }

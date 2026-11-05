@@ -4,11 +4,13 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TableSkeleton } from "@/components/loading/skeletons";
+import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PRACTICE_AREAS, selectClass } from "@/lib/matters";
+import { pageParam } from "@/lib/pagination";
 import { backendGet } from "@/lib/server-api";
 import { cn } from "@/lib/utils";
 import type { Matter, Paginated } from "@/lib/types";
@@ -47,8 +49,9 @@ async function MatterList({ searchParams }: { searchParams: PageProps<"/matters"
   const status = pick("status") || "open";
   const area = pick("practice_area");
   const q = pick("q");
+  const page = pageParam(params.page);
 
-  const query = new URLSearchParams({ status, ...(area ? { practice_area: area } : {}), ...(q ? { q } : {}) });
+  const query = new URLSearchParams({ status, ...(area ? { practice_area: area } : {}), ...(q ? { q } : {}), page: String(page) });
   const { data } = await backendGet<Paginated<Matter>>(`/api/matters?${query}`);
 
   const statusLink = (value: string) => `/matters?${new URLSearchParams({ status: value, ...(area ? { practice_area: area } : {}), ...(q ? { q } : {}) })}`;
@@ -91,9 +94,12 @@ async function MatterList({ searchParams }: { searchParams: PageProps<"/matters"
       {!data ? (
         <p className="text-sm text-destructive">Couldn&apos;t load matters. Please refresh.</p>
       ) : data.data.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          {q || area ? "No matters match these filters." : status === "open" ? "No open matters. Open one when a client hires you." : "Nothing here yet."}
-        </div>
+        // Past the last page, the pagination line below explains and links back instead.
+        page === 1 && (
+          <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
+            {q || area ? "No matters match these filters." : status === "open" ? "No open matters. Open one when a client hires you." : "Nothing here yet."}
+          </div>
+        )
       ) : (
         <div className="overflow-x-auto rounded-lg border">
           <Table>
@@ -131,6 +137,18 @@ async function MatterList({ searchParams }: { searchParams: PageProps<"/matters"
             </TableBody>
           </Table>
         </div>
+      )}
+
+      {data && (
+        <Pagination
+          path="/matters"
+          filters={{ status, practice_area: area, q }}
+          page={page}
+          lastPage={data.meta.last_page}
+          perPage={data.meta.per_page}
+          total={data.meta.total}
+          noun="matters"
+        />
       )}
     </div>
   );
