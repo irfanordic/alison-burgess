@@ -36,7 +36,7 @@ export function ReminderBell({ initial }: { initial: ReminderFeed }) {
     return () => clearInterval(timer);
   }, [load]);
 
-  async function open(id: number, matterId: number) {
+  async function open(id: number, matterId: number, kind: "deadline" | "task") {
     const result = await send<{ unread_count: number }>("POST", `/api/reminders/${id}/read`);
     if (result.ok) {
       setFeed((current) => ({
@@ -44,7 +44,8 @@ export function ReminderBell({ initial }: { initial: ReminderFeed }) {
         data: current.data.map((r) => (r.id === id ? { ...r, read: true } : r)),
       }));
     }
-    router.push(`/matters/${matterId}`);
+    // Straight to the matter's Deadlines or Tasks card, not the top of a long page.
+    router.push(`/matters/${matterId}#${kind === "task" ? "tasks" : "deadlines"}`);
   }
 
   async function readAll() {
@@ -81,7 +82,7 @@ export function ReminderBell({ initial }: { initial: ReminderFeed }) {
           <p className="px-2 py-3 text-sm text-muted-foreground">No reminders yet.</p>
         ) : (
           feed.data.map((reminder) => (
-            <DropdownMenuItem key={reminder.id} onClick={() => void open(reminder.id, reminder.matter.id)} className="items-start gap-2 py-2">
+            <DropdownMenuItem key={reminder.id} onClick={() => void open(reminder.id, reminder.matter.id, reminder.kind)} className="items-start gap-2 py-2">
               <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", reminder.read ? "bg-transparent" : "bg-destructive")} aria-hidden />
               <span className="min-w-0 space-y-0.5">
                 <span className={cn("block text-sm", !reminder.read && "font-medium")}>
