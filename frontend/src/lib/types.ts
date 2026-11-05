@@ -238,6 +238,11 @@ export type DashboardItem = {
   matter: { id: number; reference: string; title: string; practice_area: PracticeArea };
 };
 
+/** Shape of GET /api/onboarding (owners only) */
+export type Onboarding = {
+  data: { rates: boolean; gmail: boolean; invoice_details: boolean; first_matter: boolean };
+};
+
 /** Shape of GET /api/dashboard */
 export type DashboardSection = "pinned" | "overdue" | "today_items" | "upcoming";
 
