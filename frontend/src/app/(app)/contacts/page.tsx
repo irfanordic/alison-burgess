@@ -72,9 +72,9 @@ async function ContactList({ searchParams }: { searchParams: SearchParams }) {
             </TableHeader>
             <TableBody>
               {data.data.map((contact) => (
-                <TableRow key={contact.id}>
+                <TableRow key={contact.id} className="relative">
                   <TableCell>
-                    <Link href={`/contacts/${contact.id}`} className="flex items-center gap-2 font-medium hover:underline">
+                    <Link href={`/contacts/${contact.id}`} className="flex items-center gap-2 font-medium after:absolute after:inset-0 hover:underline">
                       {contact.type === "person" ? (
                         <User className="size-4 text-muted-foreground" aria-label="Person" />
                       ) : (

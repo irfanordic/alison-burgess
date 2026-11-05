@@ -66,9 +66,9 @@ async function ChecksTable({ searchParams }: { searchParams: PageProps<"/conflic
           </TableHeader>
           <TableBody>
             {data.data.map((check) => (
-              <TableRow key={check.id}>
+              <TableRow key={check.id} className="relative">
                 <TableCell>
-                  <Link href={`/conflicts/${check.id}`} className="font-medium hover:underline">
+                  <Link href={`/conflicts/${check.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
                     {check.subject || check.parties.map((party) => party.name).join(", ")}
                   </Link>
                   <p className="text-xs text-muted-foreground">{dateFormat.format(new Date(check.created_at))}</p>
