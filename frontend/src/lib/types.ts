@@ -357,10 +357,14 @@ export type TimeSheet = MatterTime & { from: string; to: string };
 /** Shape of GET /api/timer → data */
 export type RunningTimer = {
   id: number;
-  matter: { id: number; reference: string; title: string };
+  matter: { id: number; reference: string; title: string; payer_type: PayerType };
   description: string | null;
   started_at: string;
   elapsed_seconds: number;
+  /** Paused: elapsed_seconds stays put until it's resumed. */
+  paused: boolean;
+  /** The firm's rule, so the stop panel can preview the logged hours. */
+  rounding: TimeRounding;
 };
 
 export type RateTier = { id: number; name: string; hourly_rate_cents: number; is_default: boolean };

@@ -1,4 +1,4 @@
-import type { TimeEntry } from "./types";
+import type { TimeEntry, TimeRounding } from "./types";
 
 // Display helpers for time and money. The API does the real maths (rounding, amounts);
 // these only turn what people type into minutes, and numbers into text.
@@ -30,6 +30,22 @@ export function formatElapsed(totalSeconds: number): string {
   const m = Math.floor((seconds % 3600) / 60);
   const s = seconds % 60;
   return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+/**
+ * What a running timer will log: seconds → minutes in 6-minute steps, never less than one.
+ * A copy of the API's BillableTime::roundSeconds, only to *preview* it; the API decides.
+ */
+export function roundSeconds(seconds: number, rounding: TimeRounding): number {
+  const step = 6 * 60;
+  const steps = rounding === "up" ? Math.ceil(seconds / step) : rounding === "nearest" ? Math.floor((seconds + step / 2) / step) : Math.floor(seconds / step);
+  return Math.max(1, steps) * 6;
+}
+
+/** 78 minutes → "1.3" (tenths of an hour, the way lawyers write it). */
+export function formatHours(minutes: number): string {
+  const tenths = Math.floor(minutes / 6);
+  return `${Math.floor(tenths / 10)}.${tenths % 10}`;
 }
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
