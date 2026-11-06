@@ -1,4 +1,4 @@
-import { Pin, ShieldCheck, Users } from "lucide-react";
+import { BadgeDollarSign, FolderPlus, Mail, Pin, ReceiptText, ShieldCheck, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,7 +10,7 @@ import { clock } from "@/lib/calendar";
 import { countdown, formatDate, shortDate } from "@/lib/dates";
 import { deadlineStatusBadge } from "@/lib/deadlines";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
-import type { Dashboard as DashboardData, DashboardItem, DashboardSection, DeadlineStatus } from "@/lib/types";
+import type { Dashboard as DashboardData, DashboardItem, DashboardSection, DeadlineStatus, Onboarding } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard · Alison Burgess" };
@@ -29,10 +29,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const params = await searchParams;
   // ?all=overdue shows every overdue item; otherwise each section shows the first 50.
   const all = SECTIONS.find((section) => section === params.all) ?? null;
-  const [me, { data }] = await Promise.all([
-    getCurrentUser(),
+  const me = await getCurrentUser();
+  const canManageFirm = me.abilities.includes("manage-firm-settings");
+  const [{ data }, onboarding] = await Promise.all([
     backendGet<DashboardData>(`/api/dashboard${all ? `?all=${all}` : ""}`),
+    canManageFirm ? backendGet<Onboarding>("/api/onboarding") : null,
   ]);
+  const steps = onboarding?.data?.data;
   const canManageTeam = me.abilities.includes("manage-members");
   const nothingDue = data && !data.pinned.length && !data.overdue.length && !data.today_items.length && !data.upcoming.length;
 
@@ -79,6 +82,14 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
             description="Protect client data with a code from your phone."
             done={me.user.two_factor_enabled}
           />
+          {steps && (
+            <>
+              <SetupCard href="/settings/rates" icon={<BadgeDollarSign className="size-4" />} title="Set your rates" description="Your hourly rate, and any reduced or pro bono tiers." done={steps.rates} />
+              <SetupCard href="/settings/rates" icon={<ReceiptText className="size-4" />} title="Add your invoice details" description="The address and payment terms printed on every invoice." done={steps.invoice_details} />
+              <SetupCard href="/settings/email" icon={<Mail className="size-4" />} title="Connect Gmail" description="File client emails and attachments straight into their matters." done={steps.gmail} />
+              <SetupCard href="/matters/new" icon={<FolderPlus className="size-4" />} title="Open your first matter" description="Start with one real case." done={steps.first_matter} />
+            </>
+          )}
           {canManageTeam && (
             <SetupCard
               href="/settings/members"

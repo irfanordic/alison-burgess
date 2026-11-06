@@ -25,6 +25,7 @@ use App\Http\Controllers\MatterController;
 use App\Http\Controllers\MatterParticipantController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\ProBonoReportController;
@@ -147,6 +148,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/payments/{payment}', [PaymentController::class, 'destroy']);
     Route::get('/receivables', ReceivablesController::class);
     Route::get('/reports/pro-bono', ProBonoReportController::class);
+    Route::get('/onboarding', OnboardingController::class);
     Route::get('/settings/invoices', [InvoiceSettingsController::class, 'show']);
     Route::put('/settings/invoices', [InvoiceSettingsController::class, 'update']);
     Route::post('/conflict-checks/{conflictCheck}/decision', [ConflictCheckController::class, 'decide'])->name('conflict-checks.decide');
