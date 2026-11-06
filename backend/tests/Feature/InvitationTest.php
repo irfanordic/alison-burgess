@@ -7,8 +7,12 @@ use App\Mail\InvitationMail;
 use App\Models\Firm;
 use App\Models\Invitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\TestCase;
 
 class InvitationTest extends TestCase
@@ -127,6 +131,101 @@ class InvitationTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'members')
             ->assertJsonPath('invitations', null);
+    }
+
+    public function test_a_failed_email_withdraws_the_invitation_so_the_owner_can_try_again(): void
+    {
+        $owner = $this->member(Role::Owner);
+        $this->useBrokenMailServer();
+
+        $this->actingAs($owner)
+            ->postJson('/api/invitations', ['email' => 'sam.lee@example.test', 'role' => 'lawyer'])
+            ->assertServiceUnavailable()
+            ->assertJsonPath('message', 'We couldn’t send the invitation email. Please try again.');
+
+        $this->assertSame(0, Invitation::query()->pending()->count());
+        $this->assertNotNull(Invitation::sole()->revoked_at);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'invitation.email_failed', 'firm_id' => $owner->current_firm_id]);
+
+        // The mail server is back: the same invite now goes through.
+        Mail::fake();
+        $this->postJson('/api/invitations', ['email' => 'sam.lee@example.test', 'role' => 'lawyer'])->assertCreated();
+
+        $this->assertSame(1, Invitation::query()->pending()->count());
+        Mail::assertSent(InvitationMail::class, fn (InvitationMail $mail) => $mail->hasTo('sam.lee@example.test'));
+    }
+
+    public function test_an_owner_can_cancel_a_pending_invitation(): void
+    {
+        $owner = $this->member(Role::Owner);
+        [$invitation, $token] = $this->invitation($owner, 'sam.lee@example.test');
+
+        $this->actingAs($owner)->deleteJson("/api/invitations/{$invitation->id}")->assertNoContent();
+
+        $this->assertNotNull($invitation->fresh()->revoked_at);
+        $this->assertNull(Invitation::findUsableByToken($token), 'the link must stop working');
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'invitation.revoked',
+            'subject_id' => $invitation->id,
+            'firm_id' => $owner->current_firm_id,
+        ]);
+        $this->getJson('/api/members')->assertJsonCount(0, 'invitations');
+
+        // Cancelling frees the email address for a fresh invitation.
+        $this->postJson('/api/invitations', ['email' => 'sam.lee@example.test', 'role' => 'lawyer'])->assertCreated();
+    }
+
+    #[DataProvider('rolesThatCannotInvite')]
+    public function test_only_owners_can_cancel_invitations(Role $role): void
+    {
+        $owner = $this->member(Role::Owner);
+        [$invitation] = $this->invitation($owner);
+
+        $this->actingAs($this->member($role, $owner->currentFirm))
+            ->deleteJson("/api/invitations/{$invitation->id}")
+            ->assertForbidden();
+
+        $this->assertNull($invitation->fresh()->revoked_at);
+    }
+
+    public function test_an_owner_cannot_cancel_another_firms_invitation(): void
+    {
+        $owner = $this->member(Role::Owner);
+        [$theirs] = $this->invitation($this->member(Role::Owner));
+
+        $this->actingAs($owner)->deleteJson("/api/invitations/{$theirs->id}")->assertNotFound();
+
+        $this->assertNull($theirs->fresh()->revoked_at);
+    }
+
+    public function test_an_accepted_invitation_cannot_be_cancelled(): void
+    {
+        $owner = $this->member(Role::Owner);
+        [$invitation] = $this->invitation($owner);
+        $invitation->forceFill(['accepted_at' => now()])->save();
+
+        $this->actingAs($owner)->deleteJson("/api/invitations/{$invitation->id}")->assertConflict();
+
+        $this->assertNull($invitation->fresh()->revoked_at);
+    }
+
+    /** Swap the fake mailer for one whose server always times out, like staging did. */
+    private function useBrokenMailServer(): void
+    {
+        Mail::swap(new MailManager($this->app));
+        Mail::extend('broken', fn () => new class extends AbstractTransport
+        {
+            protected function doSend(SentMessage $message): void
+            {
+                throw new TransportException('Connection could not be established with host "smtp.example.test:465": Connection timed out');
+            }
+
+            public function __toString(): string
+            {
+                return 'broken://';
+            }
+        });
+        config(['mail.mailers.broken' => ['transport' => 'broken'], 'mail.default' => 'broken']);
     }
 
     public function test_the_email_escapes_names_supplied_by_users(): void
