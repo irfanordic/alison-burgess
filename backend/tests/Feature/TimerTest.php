@@ -23,6 +23,8 @@ class TimerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Freeze the clock so travel() moves from a fixed instant: real time ticking between requests would add stray seconds.
+        $this->travelTo('2026-11-04 14:00:00');
         $this->lawyer = $this->member(Role::Lawyer);
         $this->actingAs($this->lawyer);
         $this->matter = Matter::factory()->for($this->lawyer->currentFirm)->create(['payer_type' => PayerType::PrivateHourly]);
@@ -30,7 +32,6 @@ class TimerTest extends TestCase
 
     public function test_a_running_timer_becomes_a_rounded_time_entry_when_stopped(): void
     {
-        $this->travelTo('2026-11-04 14:00:00');
         $this->postJson('/api/timer', ['matter_id' => $this->matter->id, 'description' => 'Reviewing the hospital record'])
             ->assertCreated()
             ->assertJsonPath('data.matter.reference', $this->matter->reference)
@@ -134,7 +135,6 @@ class TimerTest extends TestCase
 
     public function test_the_time_so_far_can_be_corrected(): void
     {
-        $this->travelTo('2026-11-04 14:00:00');
         $this->postJson('/api/timer', ['matter_id' => $this->matter->id, 'description' => 'Call with the court clerk']);
         $this->travel(5)->minutes();
 
