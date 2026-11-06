@@ -10,6 +10,51 @@
   --color-navy: #22406e;
   --color-navy-strong: #1b3459;
   --color-navy-soft: #b9cbe8;
+
+  /* Marketing palette (docs/brand.md): deep navy for dark bands, warm paper
+     instead of grey, and brass as the one accent. Contrast is checked in
+     docs/learning/32-marketing-redesign.md. */
+  --color-navy-deep: #0f1e36;
+  --color-paper: #f7f4ee;
+  --color-brass: #b8925a; /* decoration, or text on navy-deep (5.8:1) */
+  --color-brass-ink: #7a5c2c; /* brass for text on white or paper (5.6:1) */
+  --color-brass-soft: #e2c48f; /* brass for text on navy-deep (9.9:1) */
+
+  /* Animations used by the Magic UI components in src/components/magicui/. */
+  --animate-marquee: marquee var(--duration) infinite linear;
+  --animate-shiny-text: shiny-text 8s infinite;
+  --animate-shine: shine var(--duration) infinite linear;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(calc(-100% - var(--gap)));
+    }
+  }
+  @keyframes shiny-text {
+    0%,
+    90%,
+    100% {
+      background-position: calc(-100% - var(--shiny-width)) 0;
+    }
+    30%,
+    60% {
+      background-position: calc(100% + var(--shiny-width)) 0;
+    }
+  }
+  @keyframes shine {
+    0% {
+      background-position: 0% 0%;
+    }
+    50% {
+      background-position: 100% 100%;
+    }
+    to {
+      background-position: 0% 0%;
+    }
+  }
 }
 
 @theme inline {
@@ -180,5 +225,29 @@
 @media (prefers-reduced-motion: reduce) {
   .panda-markings > * {
     animation-duration: 3s;
+  }
+}
+
+/*
+ * Scroll reveal for the marketing page: a section fades up as it scrolls
+ * into view. Pure CSS (a "scroll-driven animation"), so there is no
+ * JavaScript, and in browsers without support — or for visitors who ask for
+ * less motion — content is simply shown, never stuck invisible.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+    filter: blur(4px);
   }
 }

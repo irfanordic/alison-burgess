@@ -1,4 +1,15 @@
-import { CalendarClock, Check, GripVertical, Pin, Timer } from "lucide-react";
+import {
+  Briefcase,
+  CalendarDays,
+  Check,
+  Columns3,
+  GripVertical,
+  LayoutDashboard,
+  Pin,
+  Receipt,
+  Timer,
+} from "lucide-react";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -11,17 +22,36 @@ import { cn } from "@/lib/utils";
  * 9 Nov 2026, Veterans Day on Wednesday 11 Nov, hearing due Tuesday 17 Nov.
  */
 
-function MockWindow({ title, label, className, children }: { title: string; label: string; className?: string; children: ReactNode }) {
+function MockWindow({
+  title,
+  label,
+  className,
+  bodyClassName,
+  children,
+}: {
+  title: string;
+  label: string;
+  className?: string;
+  bodyClassName?: string;
+  children: ReactNode;
+}) {
   return (
     // role="img" + aria-label: screen readers hear one sentence instead of every fake row.
-    <figure role="img" aria-label={label} className={cn("overflow-hidden rounded-xl border bg-card shadow-xl shadow-black/5", className)}>
-      <div className="flex items-center gap-2 border-b bg-muted/50 px-4 py-2.5">
-        <span className="size-2.5 rounded-full bg-zinc-300" />
-        <span className="size-2.5 rounded-full bg-zinc-300" />
-        <span className="size-2.5 rounded-full bg-zinc-300" />
-        <span className="ml-3 text-xs text-muted-foreground">{title}</span>
+    <figure
+      role="img"
+      aria-label={label}
+      className={cn(
+        "overflow-hidden rounded-xl border bg-card shadow-[0_1px_0_rgb(255_255_255/0.6)_inset,0_24px_48px_-24px_rgb(15_30_54/0.25)]",
+        className,
+      )}
+    >
+      <div className="flex items-center gap-2 border-b bg-paper/70 px-4 py-2.5">
+        <span className="size-2.5 rounded-full bg-[#e5ddd0]" />
+        <span className="size-2.5 rounded-full bg-[#e5ddd0]" />
+        <span className="size-2.5 rounded-full bg-[#e5ddd0]" />
+        <span className="ml-3 truncate text-xs text-muted-foreground">{title}</span>
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className={cn("p-4 sm:p-5", bodyClassName)}>{children}</div>
     </figure>
   );
 }
@@ -58,57 +88,118 @@ const dashboardGroups = [
   },
 ];
 
-export function DashboardMock() {
+const sidebar = [
+  { icon: LayoutDashboard, label: "Dashboard", active: true },
+  { icon: Briefcase, label: "Matters" },
+  { icon: Columns3, label: "Pipeline" },
+  { icon: CalendarDays, label: "Calendar" },
+  { icon: Timer, label: "Time" },
+  { icon: Receipt, label: "Billing" },
+];
+
+/** The hero picture: the whole app window, sidebar included. */
+export function AppMock() {
   return (
-    <div className="relative mx-auto w-full max-w-xl sm:pb-20 lg:max-w-none">
-      <MockWindow title="Dashboard" label="Dashboard showing a pinned commitment hearing deadline, today's tasks and the next seven days.">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs text-muted-foreground">Thursday, November 12</p>
-            <p className="font-medium">Good morning, Dana</p>
+    <MockWindow
+      title="Dashboard · Hollis Law Office"
+      label="The Alison Burgess dashboard: a pinned commitment hearing deadline, today's tasks, the next seven days, a running timer and this week's unbilled time."
+      bodyClassName="p-0 sm:p-0"
+    >
+      <div className="grid text-left md:grid-cols-[190px_1fr] lg:grid-cols-[190px_1fr_230px]">
+        <nav className="hidden border-r bg-paper/60 p-3 md:block" aria-hidden>
+          <p className="flex items-center gap-2 px-2 pt-1 pb-4">
+            <Image src="/brand/alison-burgess-mark.svg" alt="" width={18} height={18} />
+            <span className="font-serif text-sm font-semibold">Hollis Law Office</span>
+          </p>
+          <ul className="space-y-0.5 text-[13px]">
+            {sidebar.map(({ icon: Icon, label, active }) => (
+              <li
+                key={label}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-muted-foreground",
+                  active && "bg-white font-medium text-foreground shadow-xs ring-1 ring-black/5",
+                )}
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="p-4 sm:p-6">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs text-muted-foreground">Thursday, November 12</p>
+              <p className="font-serif text-xl font-medium">Good morning, Dana</p>
+            </div>
+            <span className="flex items-center gap-1.5 rounded-full bg-navy px-2.5 py-1 text-[11px] font-medium text-white lg:hidden">
+              <Timer className="size-3" />
+              0:24 · Calloway estate
+            </span>
           </div>
-          <span className="flex items-center gap-1.5 rounded-full bg-navy px-2.5 py-1 text-[11px] font-medium text-white">
-            <Timer className="size-3" />
-            0:24 · Calloway estate
-          </span>
-        </div>
-        <div className="space-y-4">
-          {dashboardGroups.map((group) => (
-            <div key={group.heading} className="space-y-2">
-              <p className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                {group.pinned && <Pin className="size-3" />}
-                {group.heading}
-              </p>
-              {group.rows.map((row) => (
-                <div
-                  key={row.title}
-                  className={cn(
-                    "flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5",
-                    group.pinned && "border-red-200 bg-red-50/60",
-                  )}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{row.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {row.matter} · {row.note}
-                    </p>
+          <div className="space-y-4">
+            {dashboardGroups.map((group) => (
+              <div key={group.heading} className="space-y-2">
+                <p className="flex items-center gap-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                  {group.pinned && <Pin className="size-3" />}
+                  {group.heading}
+                </p>
+                {group.rows.map((row) => (
+                  <div
+                    key={row.title}
+                    className={cn(
+                      "flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5",
+                      group.pinned && "border-red-200 bg-red-50/60",
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{row.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {row.matter} · {row.note}
+                      </p>
+                    </div>
+                    <Pill tone={row.tone}>{row.when}</Pill>
                   </div>
-                  <Pill tone={row.tone}>{row.when}</Pill>
-                </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <aside className="hidden space-y-4 border-l bg-paper/40 p-4 lg:block" aria-hidden>
+          <div className="rounded-lg bg-navy-deep p-3.5 text-white">
+            <p className="flex items-center gap-1.5 text-[11px] tracking-wide text-white/70 uppercase">
+              <span className="size-1.5 animate-pulse rounded-full bg-brass motion-reduce:animate-none" />
+              Timer running
+            </p>
+            <p className="mt-1 font-mono text-2xl tabular-nums">0:24:16</p>
+            <p className="mt-0.5 truncate text-xs text-white/70">Estate of Ruth Calloway</p>
+          </div>
+          <div className="rounded-lg border bg-card p-3.5">
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Unbilled this week</p>
+            <p className="mt-1 font-serif text-2xl font-medium tabular-nums">$1,860</p>
+            <div className="mt-3 flex h-12 items-end gap-1.5">
+              {[40, 65, 30, 85, 55].map((h, i) => (
+                <span key={i} className="flex-1 rounded-sm bg-navy/15 last:bg-navy" style={{ height: `${h}%` }} />
               ))}
             </div>
-          ))}
-        </div>
-      </MockWindow>
-
-      <div className="absolute bottom-0 -left-2 hidden w-60 rounded-xl border bg-card p-3.5 shadow-lg sm:block lg:-left-8">
-        <p className="flex items-center gap-2 text-sm font-medium">
-          <CalendarClock className="size-4 text-navy" />
-          Veterans Day skipped
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">Nov 11 is a Massachusetts legal holiday, so it isn&apos;t counted.</p>
+            <p className="mt-1.5 flex justify-between text-[10px] text-muted-foreground">
+              <span>Mon</span>
+              <span>Fri</span>
+            </p>
+          </div>
+          <div className="rounded-lg border bg-card p-3.5">
+            <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Conflict check</p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium">
+              <Check className="size-3.5 text-emerald-600" />
+              No conflicts
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">2 near matches reviewed</p>
+          </div>
+        </aside>
       </div>
-    </div>
+    </MockWindow>
   );
 }
 

@@ -1,4 +1,5 @@
-import { ChevronRight, Gavel, HeartHandshake, Landmark, ScrollText } from "lucide-react";
+import { Gavel, HeartHandshake, Landmark, ScrollText } from "lucide-react";
+import { MagicCard } from "@/components/magicui/magic-card";
 import { Section, SectionHeading } from "./section";
 
 // Stages are the defaults from docs/PRD.md F3. Keep the two in sync.
@@ -29,32 +30,50 @@ const areas = [
   },
 ];
 
+/** Four Magic UI Magic Cards (via shoogle.dev), each with its stage track. */
 export function PracticeAreas() {
   return (
     <Section id="practice-areas">
       <SectionHeading
         eyebrow="Practice areas"
-        title="Made for four kinds of law, not forty."
+        title={
+          <>
+            Made for four kinds of law, <em>not forty.</em>
+          </>
+        }
         intro="Each area comes with its own pipeline stages, ready on day one. Need another, like landlord–tenant? Add a custom area."
       />
-      <ul className="mt-14 grid gap-5 md:grid-cols-2">
-        {areas.map(({ icon: Icon, name, body, stages }) => (
-          <li key={name} className="flex flex-col rounded-xl border p-7">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-lg bg-navy text-white">
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <h3 className="font-serif text-xl font-semibold tracking-[-0.01em]">{name}</h3>
-            </div>
-            <p className="mt-4 text-sm text-muted-foreground">{body}</p>
-            <ol aria-label={`${name} stages`} className="mt-6 flex flex-wrap items-center gap-y-2 text-xs">
-              {stages.map((stage, i) => (
-                <li key={stage} className="flex items-center">
-                  <span className="rounded-full bg-muted px-2.5 py-1 font-medium">{stage}</span>
-                  {i < stages.length - 1 && <ChevronRight className="mx-0.5 size-3.5 text-muted-foreground" aria-hidden />}
-                </li>
-              ))}
-            </ol>
+      <ul className="mt-16 grid gap-4 md:grid-cols-2">
+        {areas.map(({ icon: Icon, name, body, stages }, i) => (
+          <li key={name} className="reveal rounded-3xl">
+            <MagicCard className="h-full rounded-3xl" gradientSize={320}>
+              <div className="flex h-full flex-col p-7 sm:p-8">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-navy text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]">
+                    <Icon className="size-6" aria-hidden />
+                  </span>
+                  <span aria-hidden className="font-serif text-5xl leading-none font-medium text-navy/10">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <h3 className="mt-6 font-serif text-2xl font-medium tracking-[-0.01em]">{name}</h3>
+                <p className="mt-2 text-muted-foreground">{body}</p>
+                <ol aria-label={`${name} stages`} className="mt-auto flex flex-wrap gap-y-3 pt-8 text-xs">
+                  {stages.map((stage, si) => (
+                    <li key={stage} className="flex items-center">
+                      <span className="flex items-center gap-1.5 rounded-full border border-navy/10 bg-paper py-1 pr-2.5 pl-1.5 font-medium">
+                        <span
+                          aria-hidden
+                          className={si === stages.length - 1 ? "size-1.5 rounded-full bg-navy" : "size-1.5 rounded-full bg-brass"}
+                        />
+                        {stage}
+                      </span>
+                      {si < stages.length - 1 && <span aria-hidden className="w-3 border-t border-navy/20" />}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </MagicCard>
           </li>
         ))}
       </ul>
