@@ -75,6 +75,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/exports/{export}/link', [DataExportController::class, 'link']);
     Route::get('/members', [MemberController::class, 'index']);
     Route::post('/invitations', [InvitationController::class, 'store']);
+    Route::delete('/invitations/{invitation}', [InvitationController::class, 'destroy']);
     Route::apiResource('contacts', ContactController::class);
     Route::apiResource('conflict-checks', ConflictCheckController::class)->only(['index', 'store', 'show']);
     Route::apiResource('matters', MatterController::class)->except('destroy');

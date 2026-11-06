@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
 import type { Team } from "@/lib/types";
+import { CancelInvitationButton } from "./cancel-invitation-button";
 import { InviteForm } from "./invite-form";
 
 export const metadata: Metadata = { title: "Team · Alison Burgess" };
@@ -86,9 +87,12 @@ async function TeamSettings() {
                       Invited by {invitation.invited_by} · expires {dateFormat.format(new Date(invitation.expires_at))}
                     </p>
                   </div>
-                  <Badge variant="outline" className="capitalize">
-                    {invitation.role}
-                  </Badge>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Badge variant="outline" className="capitalize">
+                      {invitation.role}
+                    </Badge>
+                    <CancelInvitationButton id={invitation.id} email={invitation.email} />
+                  </div>
                 </li>
               ))}
             </ul>
