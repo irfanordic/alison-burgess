@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { confirmDialog } from "@/components/confirm-dialog";
 import { Field, FormError } from "@/components/form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ function DeadlineItem({ deadline, canConfirm, editable, onChange, onRemoved }: I
   const needsAction = deadline.status === "unconfirmed" || deadline.status === "needs_review";
 
   async function remove() {
-    if (!window.confirm(`Remove “${deadline.title}”? Only do this if it was added by mistake.`)) return;
+    if (!(await confirmDialog({ title: `Remove “${deadline.title}”?`, description: "Only do this if it was added by mistake.", confirmLabel: "Remove deadline", destructive: true }))) return;
     setRemoving(true);
     setRemoveError(null);
     const result = await send("DELETE", `/api/deadlines/${deadline.id}`);
