@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BuiltInStrip } from "@/components/marketing/built-in-strip";
 import { DesignGoals } from "@/components/marketing/design-goals";
 import { DevApiStatus } from "@/components/marketing/dev-api-status";
 import { Faq } from "@/components/marketing/faq";
@@ -22,12 +23,14 @@ export const metadata: Metadata = {
  * src/components/marketing/, so you can redesign, reorder or remove one
  * without touching the others. Nothing here calls the API, so Next.js can
  * build the whole page once, ahead of time, and serve it instantly
- * (DevApiStatus only renders under `next dev`).
+ * (DevApiStatus only renders under `next dev`). The animated pieces live in
+ * src/components/magicui/ (blocks found on shoogle.dev; see lesson 32).
  */
 export default function Home() {
   return (
     <>
       <Hero />
+      <BuiltInStrip />
       <Problem />
       <Features />
       <HowItWorks />

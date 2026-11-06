@@ -1,5 +1,6 @@
-import { Plus } from "lucide-react";
-import { Section, SectionHeading } from "./section";
+import { MessageCircleQuestion } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { CtaLink, Section, SectionHeading } from "./section";
 
 const questions = [
   {
@@ -36,28 +37,43 @@ const questions = [
   },
 ];
 
+/** The shadcn Accordion (Base UI underneath) in a two-column FAQ block, via shoogle.dev. */
 export function Faq() {
   return (
-    <Section id="faq">
-      <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
-        <SectionHeading
-          align="left"
-          eyebrow="FAQ"
-          title="Questions lawyers ask us."
-          intro="Something else on your mind? Ask during the pilot; we read every message."
-        />
-        <div className="divide-y border-y">
-          {questions.map(({ q, a }) => (
-            // <details> is a built-in accordion: keyboard and screen-reader friendly, no JavaScript.
-            <details key={q} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
-                {q}
-                <Plus className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-45" aria-hidden />
-              </summary>
-              <p className="mt-3 pr-9 text-muted-foreground">{a}</p>
-            </details>
-          ))}
+    <Section id="faq" tone="paper">
+      <div className="grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <SectionHeading
+            align="left"
+            eyebrow="FAQ"
+            title={
+              <>
+                Questions lawyers <em>ask us.</em>
+              </>
+            }
+          />
+          <div className="reveal mt-10 rounded-2xl border border-navy/10 bg-white p-6">
+            <MessageCircleQuestion className="size-6 text-brass-ink" aria-hidden />
+            <p className="mt-4 font-medium">Something else on your mind?</p>
+            <p className="mt-1 text-sm text-muted-foreground">Ask during the pilot; we read every message.</p>
+            <div className="mt-5">
+              <CtaLink href="/register" variant="secondary">
+                Join the pilot
+              </CtaLink>
+            </div>
+          </div>
         </div>
+
+        <Accordion className="reveal rounded-3xl border border-navy/10 bg-white px-6 sm:px-8">
+          {questions.map(({ q, a }) => (
+            <AccordionItem key={q} value={q} className="border-navy/10">
+              <AccordionTrigger className="py-6 text-base hover:no-underline focus-visible:ring-brass/50 [&_[data-slot=accordion-trigger-icon]]:mt-1">
+                {q}
+              </AccordionTrigger>
+              <AccordionContent className="pr-8 pb-6 text-base text-muted-foreground">{a}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </div>
     </Section>
   );

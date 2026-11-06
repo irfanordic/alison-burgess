@@ -14,8 +14,9 @@ export function Container({ className, children }: { className?: string; childre
 
 const tones = {
   plain: "bg-background",
-  muted: "bg-muted/60",
-  navy: "bg-navy text-white",
+  paper: "bg-paper",
+  /** Deep navy band. Pair with `onDark` on SectionHeading. */
+  deep: "bg-navy-deep text-white",
 };
 
 /** A full-width band of the page. `id` is what the header's #anchor links jump to. */
@@ -31,13 +32,17 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    // scroll-mt keeps the sticky header from covering the heading after an #anchor jump.
-    <section id={id} className={cn("scroll-mt-16 py-20 md:py-28", tones[tone], className)}>
-      <Container>{children}</Container>
+    // scroll-mt keeps the floating header from covering the heading after an #anchor jump.
+    <section id={id} className={cn("relative scroll-mt-24 py-24 md:py-32", tones[tone], className)}>
+      <Container className="relative">{children}</Container>
     </section>
   );
 }
 
+/**
+ * Eyebrow, title and intro. Wrap a word of the title in <em> to set it in
+ * brass italic, the page's one typographic flourish.
+ */
 export function SectionHeading({
   eyebrow,
   title,
@@ -52,15 +57,28 @@ export function SectionHeading({
   onDark?: boolean;
 }) {
   return (
-    <div className={cn("max-w-2xl space-y-4", align === "center" && "mx-auto text-center")}>
-      <p className={cn("text-sm font-semibold tracking-wide uppercase", onDark ? "text-navy-soft" : "text-brand")}>
+    <div className={cn("reveal max-w-2xl space-y-5", align === "center" && "mx-auto text-center")}>
+      <p
+        className={cn(
+          "inline-flex items-center gap-3 text-xs font-semibold tracking-[0.18em] uppercase",
+          onDark ? "text-brass-soft" : "text-brass-ink",
+        )}
+      >
+        <span aria-hidden className="h-px w-8 bg-current opacity-60" />
         {eyebrow}
+        {align === "center" && <span aria-hidden className="h-px w-8 bg-current opacity-60" />}
       </p>
-      <h2 className="font-serif text-3xl leading-tight font-semibold tracking-[-0.01em] text-balance md:text-4xl">
+      <h2
+        className={cn(
+          "font-serif text-4xl leading-[1.08] font-medium tracking-[-0.02em] text-balance md:text-5xl",
+          "[&_em]:font-normal [&_em]:italic",
+          onDark ? "[&_em]:text-brass-soft" : "[&_em]:text-brass-ink",
+        )}
+      >
         {title}
       </h2>
       {intro && (
-        <p className={cn("text-lg text-pretty", onDark ? "text-white/75" : "text-muted-foreground")}>{intro}</p>
+        <p className={cn("text-lg text-pretty", onDark ? "text-white/70" : "text-muted-foreground")}>{intro}</p>
       )}
     </div>
   );
@@ -71,20 +89,21 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
       <Image src="/brand/alison-burgess-mark.svg" alt="" width={28} height={28} />
-      <span className="font-serif text-lg font-semibold tracking-[-0.01em]">Alison Burgess</span>
+      <span className="font-serif text-lg font-semibold tracking-[-0.01em] whitespace-nowrap">Alison Burgess</span>
     </span>
   );
 }
 
 const ctaBase =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-3 focus-visible:ring-brass/60 [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5";
 
 export const ctaStyles = {
-  primary: `${ctaBase} bg-navy text-white hover:bg-navy-strong`,
-  secondary: `${ctaBase} border border-border bg-background hover:bg-muted`,
-  /** For use on the navy sections. */
-  light: `${ctaBase} bg-white text-navy hover:bg-white/90`,
-  ghostLight: `${ctaBase} border border-white/30 text-white hover:bg-white/10`,
+  // The inset highlight gives the button a slight pressed-paper edge instead of a flat fill.
+  primary: `${ctaBase} bg-navy text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_30_54/0.35),0_8px_24px_-8px_rgb(34_64_110/0.6)] hover:bg-navy-strong`,
+  secondary: `${ctaBase} border border-navy/15 bg-white/70 text-foreground backdrop-blur hover:border-navy/30 hover:bg-white`,
+  /** For use on the deep navy sections. */
+  light: `${ctaBase} bg-white text-navy-deep shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] hover:bg-paper`,
+  ghostLight: `${ctaBase} border border-white/25 text-white hover:border-white/50 hover:bg-white/5`,
 };
 
 export function CtaLink({
