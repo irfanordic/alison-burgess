@@ -44,8 +44,8 @@ export function ReminderBell({ initial }: { initial: ReminderFeed }) {
         data: current.data.map((r) => (r.id === id ? { ...r, read: true } : r)),
       }));
     }
-    // Straight to the matter's Deadlines or Tasks card, not the top of a long page.
-    router.push(`/matters/${matterId}#${kind === "task" ? "tasks" : "deadlines"}`);
+    // Straight to the matter's Tasks or Deadlines tab.
+    router.push(kind === "task" ? `/matters/${matterId}?tab=tasks` : `/matters/${matterId}`);
   }
 
   async function readAll() {
