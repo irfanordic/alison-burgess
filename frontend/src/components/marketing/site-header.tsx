@@ -13,8 +13,8 @@ export const navItems = [
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-md">
-      <Container className="flex h-16 items-center justify-between gap-6">
+    <header className="sticky top-0 z-40 border-b bg-background">
+      <Container className="flex h-16 items-center justify-between gap-2 sm:gap-6">
         <Link href="/" aria-label="Alison Burgess home">
           <Logo />
         </Link>
@@ -38,7 +38,7 @@ export function SiteHeader() {
           >
             Log in
           </Link>
-          <CtaLink href="/register">Start free</CtaLink>
+          <div className="hidden min-[380px]:block"><CtaLink href="/register">Start free</CtaLink></div>
 
           {/* A <details> menu opens and closes with no JavaScript, so the page stays fully static. */}
           <details className="group relative lg:hidden">
@@ -64,6 +64,9 @@ export function SiteHeader() {
                   <Link href="/login" className="block rounded-md px-3 py-2.5 hover:bg-muted">
                     Log in
                   </Link>
+                </li>
+                <li className="min-[380px]:hidden">
+                  <Link href="/register" className="block rounded-md px-3 py-2.5 hover:bg-muted">Start free</Link>
                 </li>
               </ul>
             </nav>

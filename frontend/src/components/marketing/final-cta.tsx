@@ -3,18 +3,18 @@ import { Container, CtaLink } from "./section";
 
 export function FinalCta() {
   return (
-    <section className="pb-20 md:pb-28">
+    <section className="py-12 sm:py-16">
       <Container>
-        <div className="relative overflow-hidden rounded-3xl bg-navy px-6 py-16 text-center text-white md:px-12 md:py-20">
-          {/* Soft light in one corner so the block isn't a flat rectangle. */}
-          <div aria-hidden className="absolute -top-32 -right-32 size-96 rounded-full bg-white/10 blur-3xl" />
-          <h2 className="relative mx-auto max-w-2xl font-serif text-3xl leading-tight font-semibold tracking-[-0.01em] text-balance md:text-5xl">
-            Close the folders. Open your practice.
-          </h2>
-          <p className="relative mx-auto mt-5 max-w-xl text-lg text-white/75">
-            Set up your firm in a few minutes, free during the pilot.
-          </p>
-          <div className="relative mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+        <div className="rounded-2xl bg-navy-strong px-6 py-12 text-white sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-8">
+          <div>
+            <h2 className="font-serif text-4xl leading-none font-medium tracking-tight text-balance md:text-5xl">
+              Open your first matter.
+            </h2>
+            <p className="mt-4 text-white/80">
+              Set up your firm in a few minutes, free during the pilot.
+            </p>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3 lg:mt-0">
             <CtaLink href="/register" variant="light">
               Create your firm account
               <ArrowRight className="size-4" aria-hidden />

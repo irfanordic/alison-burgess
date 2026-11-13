@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -9,7 +10,7 @@ import { cn } from "@/lib/utils";
  */
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("mx-auto w-full max-w-6xl px-4 md:px-6", className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12", className)}>{children}</div>;
 }
 
 const tones = {
@@ -32,31 +33,26 @@ export function Section({
 }) {
   return (
     // scroll-mt keeps the sticky header from covering the heading after an #anchor jump.
-    <section id={id} className={cn("scroll-mt-16 py-20 md:py-28", tones[tone], className)}>
+    <section id={id} className={cn("scroll-mt-16 border-b py-16 sm:py-20 lg:py-28", tones[tone], className)}>
       <Container>{children}</Container>
     </section>
   );
 }
 
 export function SectionHeading({
-  eyebrow,
   title,
   intro,
   align = "center",
   onDark = false,
 }: {
-  eyebrow: string;
   title: ReactNode;
   intro?: ReactNode;
   align?: "center" | "left";
   onDark?: boolean;
 }) {
   return (
-    <div className={cn("max-w-2xl space-y-4", align === "center" && "mx-auto text-center")}>
-      <p className={cn("text-sm font-semibold tracking-wide uppercase", onDark ? "text-navy-soft" : "text-brand")}>
-        {eyebrow}
-      </p>
-      <h2 className="font-serif text-3xl leading-tight font-semibold tracking-[-0.01em] text-balance md:text-4xl">
+    <div className={cn("max-w-3xl space-y-4", align === "center" && "mx-auto text-center")}>
+      <h2 className="font-serif text-4xl leading-[1.03] font-medium tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl">
         {title}
       </h2>
       {intro && (
@@ -71,20 +67,17 @@ export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
       <Image src="/brand/alison-burgess-mark.svg" alt="" width={28} height={28} />
-      <span className="font-serif text-lg font-semibold tracking-[-0.01em]">Alison Burgess</span>
+      <span className="font-serif text-xl font-semibold tracking-[-0.01em]">Alison Burgess</span>
     </span>
   );
 }
 
-const ctaBase =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
-
 export const ctaStyles = {
-  primary: `${ctaBase} bg-navy text-white hover:bg-navy-strong`,
-  secondary: `${ctaBase} border border-border bg-background hover:bg-muted`,
+  primary: "bg-navy text-white hover:bg-navy-strong",
+  secondary: "border border-border bg-background hover:bg-muted",
   /** For use on the navy sections. */
-  light: `${ctaBase} bg-white text-navy hover:bg-white/90`,
-  ghostLight: `${ctaBase} border border-white/30 text-white hover:bg-white/10`,
+  light: "bg-white text-navy! hover:bg-white/90",
+  ghostLight: "border border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white",
 };
 
 export function CtaLink({
@@ -96,9 +89,14 @@ export function CtaLink({
   variant?: keyof typeof ctaStyles;
   children: ReactNode;
 }) {
-  return (
-    <Link href={href} className={ctaStyles[variant]}>
-      {children}
-    </Link>
-  );
+  const className = buttonVariants({
+    variant: variant === "secondary" || variant === "ghostLight" ? "outline" : "default",
+    className: cn("h-11 gap-2 rounded-full px-5", ctaStyles[variant]),
+  });
+
+  if (href.startsWith("#")) {
+    return <a href={href} className={className}>{children}</a>;
+  }
+
+  return <Link href={href} className={className}>{children}</Link>;
 }

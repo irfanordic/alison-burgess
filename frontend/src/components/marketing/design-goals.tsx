@@ -24,13 +24,12 @@ export function DesignGoals() {
         <div>
           <SectionHeading
             align="left"
-            eyebrow="What we design for"
-            title="Measured in minutes saved, not features shipped."
+            title="What we’re measuring in the pilot."
             intro="Alison Burgess is being built alongside a practicing Massachusetts solo lawyer. These are the targets every screen is held to."
           />
-          <dl className="mt-10 grid gap-6 sm:grid-cols-2">
+          <dl className="mt-8 grid gap-x-8 gap-y-5 sm:grid-cols-2">
             {goals.map((goal) => (
-              <div key={goal.value} className="border-l-2 border-navy pl-5">
+              <div key={goal.value} className="border-t pt-4">
                 <dt className="font-serif text-3xl font-semibold tracking-[-0.01em] text-navy">{goal.value}</dt>
                 <dd className="mt-1 text-sm text-muted-foreground">{goal.label}</dd>
               </div>
@@ -38,8 +37,8 @@ export function DesignGoals() {
           </dl>
         </div>
 
-        <div className="self-start rounded-xl border bg-muted/50 p-7">
-          <h3 className="font-serif text-xl font-semibold tracking-[-0.01em]">What we deliberately leave out, for now</h3>
+        <div className="self-start rounded-2xl border bg-muted/50 p-6 sm:p-8">
+          <h3 className="font-serif text-xl font-semibold tracking-[-0.01em]">Scope of the pilot</h3>
           <ul className="mt-6 space-y-5">
             {notYet.map((item) => (
               <li key={item.title} className="flex gap-3">

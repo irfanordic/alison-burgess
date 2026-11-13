@@ -4,8 +4,8 @@ import { navItems } from "./site-header";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-muted/40">
-      <Container className="grid gap-10 py-14 md:grid-cols-[1.5fr_1fr_1fr]">
+    <footer className="border-t bg-muted">
+      <Container className="grid gap-8 py-12 md:grid-cols-[1.5fr_1fr_1fr]">
         <div className="space-y-4">
           <Logo />
           <p className="max-w-sm text-sm text-muted-foreground">

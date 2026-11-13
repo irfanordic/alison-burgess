@@ -17,7 +17,7 @@ const newsreader = Newsreader({
  */
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={`${newsreader.variable} flex min-h-svh flex-col`}>
+    <div className={`${newsreader.variable} flex min-h-svh flex-col bg-background text-foreground [--background:#fbf9f4] [--border:#dedbd3] [--card:#fffdfa] [--foreground:#171f2a] [--muted:#eeeae1] [--muted-foreground:#505b68] [--ring:#22406e]`}>
       <a
         href="#main-content"
         className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm font-medium shadow ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2"

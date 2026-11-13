@@ -18,9 +18,8 @@ import { Section, SectionHeading } from "./section";
  * Only list what the app really does today (P0 in docs/PRD.md). P1 ideas like
  * intake forms or online payments stay off the page until they ship.
  */
-const spotlights: { eyebrow: string; title: string; body: string; points: string[]; visual: ReactNode }[] = [
+const spotlights: { title: string; body: string; points: string[]; visual: ReactNode }[] = [
   {
-    eyebrow: "Deadlines",
     title: "Court deadlines that count themselves",
     body: "Enter the petition filing date. Alison Burgess counts the business days, skips weekends and Massachusetts legal holidays, and shows you exactly how it got there.",
     points: [
@@ -32,7 +31,6 @@ const spotlights: { eyebrow: string; title: string; body: string; points: string
     visual: <DeadlineMock />,
   },
   {
-    eyebrow: "Pipelines",
     title: "A board that works like your folders",
     body: "Each practice area gets its own stages. Drag a matter to the next column the way you'd move a file between folders, or switch to a plain list when you prefer.",
     points: [
@@ -43,7 +41,6 @@ const spotlights: { eyebrow: string; title: string; body: string; points: string
     visual: <PipelineMock />,
   },
   {
-    eyebrow: "Time & billing",
     title: "Billing that matches how you actually charge",
     body: "Flat fees, hourly work, both on the same matter, court-appointed cases and pro bono. Turn unbilled time into an invoice in a couple of minutes.",
     points: [
@@ -69,20 +66,18 @@ const moreFeatures = [
 
 export function Features() {
   return (
-    <Section id="features">
+    <Section id="features" tone="muted">
       <SectionHeading
-        eyebrow="Features"
         title="Everything a matter needs, in one place."
-        intro="Built around the work you do every week, not around every practice area at once."
+        intro="See what’s due, where a matter stands and what’s ready to bill."
       />
 
-      <div className="mt-16 space-y-20 md:mt-20 md:space-y-28">
+      <div className="mt-12 grid gap-5 md:mt-16">
         {spotlights.map((s, i) => (
-          <div key={s.title} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+          <div key={s.title} className="grid items-center gap-8 rounded-3xl border bg-background p-5 sm:p-8 lg:grid-cols-2 lg:gap-12 lg:p-10">
             {/* Alternate sides on large screens so the page doesn't feel like a list. */}
             <div className={cn("space-y-5", i % 2 === 1 && "lg:order-2")}>
-              <p className="text-sm font-semibold tracking-wide text-brand uppercase">{s.eyebrow}</p>
-              <h3 className="font-serif text-2xl font-semibold tracking-[-0.01em] md:text-3xl">{s.title}</h3>
+              <h3 className="font-serif text-3xl leading-tight font-medium tracking-tight md:text-4xl">{s.title}</h3>
               <p className="text-muted-foreground">{s.body}</p>
               <ul className="space-y-2.5">
                 {s.points.map((point) => (
@@ -93,16 +88,16 @@ export function Features() {
                 ))}
               </ul>
             </div>
-            <div>{s.visual}</div>
+            <div className="min-w-0 rounded-2xl bg-[#e5eaf2] p-2 sm:p-5">{s.visual}</div>
           </div>
         ))}
       </div>
 
-      <div className="mt-24 md:mt-32">
-        <h3 className="text-center font-serif text-2xl font-semibold tracking-[-0.01em]">And the everyday essentials</h3>
+      <div className="mt-14 md:mt-20">
+        <h3 className="text-center font-serif text-2xl font-semibold tracking-[-0.01em]">Tools for the rest of the workday</h3>
         <ul className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {moreFeatures.map(({ icon: Icon, title, body }) => (
-            <li key={title}>
+            <li key={title} className="border-t pt-5">
               <span className="flex size-10 items-center justify-center rounded-lg bg-navy/5 text-navy">
                 <Icon className="size-5" aria-hidden />
               </span>
