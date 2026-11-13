@@ -33,18 +33,17 @@ export function PracticeAreas() {
   return (
     <Section id="practice-areas">
       <SectionHeading
-        eyebrow="Practice areas"
-        title="Made for four kinds of law, not forty."
+        title="Built for the cases you take."
         intro="Each area comes with its own pipeline stages, ready on day one. Need another, like landlord–tenant? Add a custom area."
       />
-      <ul className="mt-14 grid gap-5 md:grid-cols-2">
+      <ul className="mt-12 grid gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-2">
         {areas.map(({ icon: Icon, name, body, stages }) => (
-          <li key={name} className="flex flex-col rounded-xl border p-7">
+          <li key={name} className="flex flex-col bg-card p-6 sm:p-8">
             <div className="flex items-center gap-3">
               <span className="flex size-10 items-center justify-center rounded-lg bg-navy text-white">
                 <Icon className="size-5" aria-hidden />
               </span>
-              <h3 className="font-serif text-xl font-semibold tracking-[-0.01em]">{name}</h3>
+              <h3 className="font-serif text-3xl font-medium tracking-tight">{name}</h3>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">{body}</p>
             <ol aria-label={`${name} stages`} className="mt-6 flex flex-wrap items-center gap-y-2 text-xs">

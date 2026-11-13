@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { CtaLink, Section, SectionHeading } from "./section";
 
@@ -37,43 +38,41 @@ export function Pricing() {
   return (
     <Section id="pricing" tone="muted">
       <SectionHeading
-        eyebrow="Pricing"
-        title="Free while we build it together."
+        title="Free during the pilot."
         intro="Join the pilot at no cost. You'll hear about pricing well before the pilot ends, and you can export everything at any time."
       />
       <ul className="mx-auto mt-14 grid max-w-4xl gap-6 md:grid-cols-2">
         {plans.map((plan) => (
-          <li
-            key={plan.name}
-            className={cn(
-              "flex flex-col rounded-2xl border bg-background p-8",
-              plan.featured && "border-navy shadow-xl ring-1 shadow-navy/10 ring-navy",
-            )}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-serif text-xl font-semibold tracking-[-0.01em]">{plan.name}</h3>
-              {plan.featured && (
-                <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-medium text-white">Open now</span>
-              )}
-            </div>
-            <p className="mt-5 flex items-baseline gap-2">
-              <span className="font-serif text-4xl font-semibold">{plan.price}</span>
-              <span className="text-sm text-muted-foreground">{plan.period}</span>
-            </p>
-            <p className="mt-3 text-sm text-muted-foreground">{plan.blurb}</p>
-            <ul className="mt-6 flex-1 space-y-2.5">
-              {plan.features.map((feature) => (
-                <li key={feature} className="flex gap-2.5 text-sm">
-                  <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-8 grid">
-              <CtaLink href={plan.cta.href} variant={plan.featured ? "primary" : "secondary"}>
-                {plan.cta.label}
-              </CtaLink>
-            </div>
+          <li key={plan.name} className="min-w-0">
+            <Card className={cn(
+              "h-full gap-0 rounded-2xl border bg-background p-6 ring-0 sm:p-8",
+              plan.featured && "border-navy bg-[#f5f7fb] ring-1 ring-navy",
+            )}>
+              <div className="flex items-center justify-between">
+                <h3 className="font-serif text-xl font-semibold tracking-[-0.01em]">{plan.name}</h3>
+                {plan.featured && (
+                  <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-medium text-white">Open now</span>
+                )}
+              </div>
+              <p className="mt-5 flex items-baseline gap-2">
+                <span className="font-serif text-4xl font-semibold">{plan.price}</span>
+                <span className="text-sm text-muted-foreground">{plan.period}</span>
+              </p>
+              <p className="mt-3 text-sm text-muted-foreground">{plan.blurb}</p>
+              <ul className="mt-6 flex-1 space-y-2.5">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex gap-2.5 text-sm">
+                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-8 grid">
+                <CtaLink href={plan.cta.href} variant={plan.featured ? "primary" : "secondary"}>
+                  {plan.cta.label}
+                </CtaLink>
+              </div>
+            </Card>
           </li>
         ))}
       </ul>

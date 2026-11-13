@@ -149,7 +149,7 @@ export function DeadlineMock() {
               d.kind === "filed" && "bg-navy/10 text-navy",
               d.kind === "count" && "bg-muted",
               d.kind === "holiday" && "bg-amber-50 text-amber-800",
-              d.kind === "weekend" && "text-muted-foreground/60",
+              d.kind === "weekend" && "text-muted-foreground",
               d.kind === "due" && "bg-navy text-white",
             )}
           >

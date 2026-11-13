@@ -20,28 +20,29 @@ const pains = [
   {
     icon: Hourglass,
     title: "Hours that never reach an invoice",
-    // TODO before launch: cite the source for this figure (PRD §1 says "industry data").
-    body: "Industry surveys suggest solo lawyers bill only about a fifth of the workday. The rest leaks away into admin and forgotten time.",
+    body: "When time lives in notes and calendars, it takes extra work to piece together an invoice."
   },
 ];
 
 export function Problem() {
   return (
-    <Section id="problem" tone="muted">
-      <SectionHeading
-        eyebrow="The problem"
-        title="Solo practice shouldn't mean a filing cabinet and six subscriptions."
-        intro="General practice software is built for every kind of law at once. Yours has life-or-liberty clocks, court-appointed billing and clients who may be in a hospital bed."
-      />
-      <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {pains.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="rounded-xl border bg-background p-6">
-            <Icon className="size-6 text-navy" aria-hidden />
-            <h3 className="mt-4 font-medium">{title}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">{body}</p>
-          </li>
-        ))}
-      </ul>
+    <Section id="problem" tone="plain">
+      <div className="grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
+        <SectionHeading
+          align="left"
+          title="One case can live in too many places."
+          intro="When case details are spread across inboxes, folders and spreadsheets, even routine work takes extra steps."
+        />
+        <ul className="grid gap-x-8 sm:grid-cols-2">
+          {pains.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="border-t py-5">
+              <Icon className="size-6 text-navy" aria-hidden />
+              <h3 className="mt-4 font-medium">{title}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Section>
   );
 }

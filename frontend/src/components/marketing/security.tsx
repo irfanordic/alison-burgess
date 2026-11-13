@@ -20,15 +20,14 @@ export function Security() {
     <Section id="security" tone="navy">
       <SectionHeading
         onDark
-        eyebrow="Security & confidentiality"
-        title="Built for the duty of confidentiality."
+        title="Keep client information confidential."
         intro="Your clients trust you with the hardest moments of their lives. The software holding their files should earn that trust too."
       />
-      <ul className="mt-14 grid gap-px overflow-hidden rounded-xl bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/20 bg-white/20 sm:grid-cols-2 lg:grid-cols-3">
         {promises.map(({ icon: Icon, title, body }) => (
-          <li key={title} className="bg-navy p-7">
+          <li key={title} className="bg-[#1b3459] p-6 sm:p-8">
             <Icon className="size-6 text-navy-soft" aria-hidden />
-            <h3 className="mt-4 font-medium">{title}</h3>
+            <h3 className="mt-4 font-serif text-2xl font-medium">{title}</h3>
             <p className="mt-2 text-sm text-white/70">{body}</p>
           </li>
         ))}

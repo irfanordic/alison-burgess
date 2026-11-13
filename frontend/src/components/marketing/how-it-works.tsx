@@ -17,15 +17,12 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <Section id="how-it-works" tone="muted">
-      <SectionHeading eyebrow="How it works" title="From first call to final invoice." />
-      <ol className="mt-14 grid gap-6 md:grid-cols-3">
-        {steps.map((step, i) => (
-          <li key={step.title} className="relative rounded-xl border bg-background p-7">
-            <span className="font-serif text-5xl leading-none font-semibold text-navy/20" aria-hidden>
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <h3 className="mt-4 text-lg font-medium">{step.title}</h3>
+    <Section id="how-it-works" tone="plain">
+      <SectionHeading align="left" title="From first call to final invoice." />
+      <ol className="mt-10 grid list-decimal gap-6 pl-7 marker:font-semibold marker:text-navy md:grid-cols-3 md:gap-10">
+        {steps.map((step) => (
+          <li key={step.title} className="border-t pt-4">
+            <h3 className="font-serif text-2xl font-medium">{step.title}</h3>
             <p className="mt-2 text-sm text-muted-foreground">{step.body}</p>
           </li>
         ))}
