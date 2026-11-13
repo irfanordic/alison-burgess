@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Field, FormError, SubmitButton } from "@/components/form";
 import { PasswordField } from "@/components/password-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { send } from "@/lib/client-api";
-import { safeNextPath } from "@/lib/safe-redirect";
 
 type Step = "password" | "two-factor";
 
@@ -22,17 +21,23 @@ const GOOGLE_OUTCOMES: Record<string, string> = {
   error: "We couldn't reach Google just now. Please try again.",
 };
 
-export function LoginForm({ alternative }: { alternative?: ReactNode }) {
+export function LoginForm({
+  next,
+  google,
+  passwordWasReset,
+  alternative,
+}: {
+  next: string;
+  google?: string;
+  passwordWasReset: boolean;
+  alternative: ReactNode;
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const next = safeNextPath(searchParams.get("next"));
-  const google = searchParams.get("google");
   // Google already proved who they are; with two-factor on, only the code is left.
   const [step, setStep] = useState<Step>(google === "two-factor" ? "two-factor" : "password");
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(google ? (GOOGLE_OUTCOMES[google] ?? null) : null);
-  const passwordWasReset = searchParams.get("reset") === "done";
   const [errors, setErrors] = useState<Record<string, string[]>>({});
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -123,16 +128,7 @@ export function LoginForm({ alternative }: { alternative?: ReactNode }) {
           Forgot your password?
         </Link>
       </form>
-      {alternative && (
-        <>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            or
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          {alternative}
-        </>
-      )}
+      {alternative}
     </div>
   );
 }
