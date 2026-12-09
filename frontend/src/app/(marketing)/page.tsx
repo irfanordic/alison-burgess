@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DesignGoals } from "@/components/marketing/design-goals";
+import { DesktopDownloads } from "@/components/marketing/desktop-downloads";
 import { DevApiStatus } from "@/components/marketing/dev-api-status";
 import { Faq } from "@/components/marketing/faq";
 import { Features } from "@/components/marketing/features";
@@ -28,6 +29,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <DesktopDownloads />
       <Problem />
       <Features />
       <HowItWorks />

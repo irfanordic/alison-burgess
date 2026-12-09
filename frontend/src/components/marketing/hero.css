@@ -1,0 +1,82 @@
+.marketing-hero-heading {
+  font-family: var(--font-hanken-grotesk), var(--font-geist-sans), sans-serif;
+}
+
+.marketing-hero-watermark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 1.5rem;
+  overflow: hidden;
+  background: linear-gradient(#a86b33 40%, #d7a869 100%);
+  background-clip: text;
+  color: transparent;
+  font-family: var(--font-hanken-grotesk), var(--font-geist-sans), sans-serif;
+  font-size: 22vw;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 0.8;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: 0.15;
+  pointer-events: none;
+  user-select: none;
+}
+
+.marketing-hero-reveal {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marketing-hero-enter {
+    animation: marketing-hero-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--hero-delay, 0ms) both;
+  }
+
+  .marketing-hero-artwork {
+    animation: marketing-hero-rise 850ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+    --rise-distance: 3rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .marketing-hero-reveal {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    opacity: 0;
+    mask-image: radial-gradient(
+      circle 10rem at var(--reveal-x, -10rem) var(--reveal-y, -10rem),
+      black 0%,
+      transparent 100%
+    );
+    mix-blend-mode: multiply;
+    transition: opacity 200ms ease;
+  }
+
+  .marketing-hero-artwork:hover .marketing-hero-reveal {
+    opacity: 0.85;
+  }
+
+  .marketing-hero-iridescence {
+    width: 100%;
+    height: 100%;
+    background: conic-gradient(
+      from 25deg at var(--reveal-x) var(--reveal-y),
+      #8cb4f2, #c2a5eb, #f4accc, #f4d393, #b0dbc6, #8cb4f2
+    );
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+  }
+}
+
+@keyframes marketing-hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-distance, 1.5rem));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
