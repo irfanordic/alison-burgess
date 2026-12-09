@@ -1,0 +1,18 @@
+@media (prefers-reduced-motion: no-preference) {
+  #faq .faq-card-enter {
+    animation: faq-card-arrive 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @media (min-width: 48rem) {
+    #faq .faq-card-enter:nth-child(even) {
+      animation-delay: 80ms;
+    }
+  }
+}
+
+@keyframes faq-card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
