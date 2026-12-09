@@ -1,112 +1,91 @@
-import {
-  Calendar,
-  Check,
-  FileText,
-  History,
-  Mail,
-  Search,
-  Timer,
-  UserCheck,
-  Users,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
-import { DeadlineMock, InvoiceMock, PipelineMock } from "./mocks";
-import { Section, SectionHeading } from "./section";
+import { ArrowRight, CalendarClock, ReceiptText, Workflow } from "lucide-react";
+import Image from "next/image";
+import { googleSans } from "./marketing-fonts";
+import { RevealOnScroll } from "./reveal-on-scroll";
+import "./features.css";
 
-/**
- * Only list what the app really does today (P0 in docs/PRD.md). P1 ideas like
- * intake forms or online payments stay off the page until they ship.
- */
-const spotlights: { title: string; body: string; points: string[]; visual: ReactNode }[] = [
+const features = [
   {
-    title: "Court deadlines that count themselves",
-    body: "Enter the petition filing date. Alison Burgess counts the business days, skips weekends and Massachusetts legal holidays, and shows you exactly how it got there.",
-    points: [
-      "Every deadline shows its rule, its source and the dates it used",
-      "Nothing is final until you confirm it, so you stay in control",
-      "Change a hearing date and dependent deadlines recalculate",
-      "Reminders by email and in the app: 7 days, 1 day and the day of",
-    ],
-    visual: <DeadlineMock />,
+    icon: CalendarClock,
+    title: "Court deadlines",
+    description: "Count business days, skip Massachusetts legal holidays, and review the rule behind each calculated date.",
+    link: "See how deadlines work",
+    href: "#deadline-workflow",
   },
   {
-    title: "A board that works like your folders",
-    body: "Each practice area gets its own stages. Drag a matter to the next column the way you'd move a file between folders, or switch to a plain list when you prefer.",
-    points: [
-      "Default stages for estate planning, probate, guardianship and commitment",
-      "Rename, add or reorder stages to match how you work",
-      "Every move is recorded: who moved it, and when",
-    ],
-    visual: <PipelineMock />,
+    icon: Workflow,
+    title: "Matter stages",
+    description: "Move matters through stages that fit your practice, from intake to closing.",
+    link: "Explore practice areas",
+    href: "#practice-areas",
   },
   {
-    title: "Billing that matches how you actually charge",
-    body: "Flat fees, hourly work, both on the same matter, court-appointed cases and pro bono. Turn unbilled time into an invoice in a couple of minutes.",
-    points: [
-      "Flat fee plus hourly add-ons on one invoice",
-      "Court filing and publication fees listed as pass-through costs",
-      "Sliding-scale rate tiers, without storing anyone's income",
-      "Pro bono time is tracked and reported, but can never be billed",
-    ],
-    visual: <InvoiceMock />,
+    icon: ReceiptText,
+    title: "Time and billing",
+    description: "Turn tracked time, flat fees, and court costs into an invoice, then see what’s been paid.",
+    link: "See the billing workflow",
+    href: "#billing-workflow",
   },
-];
-
-const moreFeatures = [
-  { icon: UserCheck, title: "Conflict checks", body: "Every new person is checked against past contacts and matters, including near matches like Dan and Daniel Rivera." },
-  { icon: Users, title: "One page per matter", body: "People and their roles, deadlines, tasks, documents, emails, time and invoices, all in one place." },
-  { icon: Timer, title: "One-click timer", body: "Start it on any matter. It survives a refresh and follows you from laptop to phone." },
-  { icon: FileText, title: "Documents", body: "Encrypted storage, version history, and a note of where the signed original is kept." },
-  { icon: Mail, title: "Gmail filing", body: "Connect Gmail and file client emails and attachments straight to the matter." },
-  { icon: Calendar, title: "Calendar", body: "Deadlines, hearings and meetings on one month or week view." },
-  { icon: Search, title: "Search everything", body: "Find any contact, matter, docket number, document or task from one search box." },
-  { icon: History, title: "Audit log", body: "A permanent record of who viewed or changed sensitive records, and when." },
 ];
 
 export function Features() {
   return (
-    <Section id="features" tone="muted">
-      <SectionHeading
-        title="Everything a matter needs, in one place."
-        intro="See what’s due, where a matter stands and what’s ready to bill."
-      />
+    <section
+      id="features"
+      aria-labelledby="features-heading"
+      className={`features-section scroll-mt-16 overflow-x-clip bg-white ${googleSans.className}`}
+    >
+      <RevealOnScroll
+        className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-10 sm:py-16 lg:gap-14 lg:px-8 lg:py-20 xl:px-16"
+        selector="header > *, figure, li"
+        enterClass="feature-enter"
+      >
+        <header className="flex flex-col items-start gap-4">
+          <span className="rounded-full border border-border px-3 py-1 text-sm">Features</span>
+          <h2 id="features-heading" className="text-3xl leading-tight font-medium xl:text-4xl">
+            Everything a matter needs, in one place.
+          </h2>
+          <p className="max-w-xl text-base text-muted-foreground lg:text-lg">
+            See what’s due, where each matter stands, and what’s ready to bill in one workspace for your practice.
+          </p>
+        </header>
 
-      <div className="mt-12 grid gap-5 md:mt-16">
-        {spotlights.map((s, i) => (
-          <div key={s.title} className="grid items-center gap-8 rounded-3xl border bg-background p-5 sm:p-8 lg:grid-cols-2 lg:gap-12 lg:p-10">
-            {/* Alternate sides on large screens so the page doesn't feel like a list. */}
-            <div className={cn("space-y-5", i % 2 === 1 && "lg:order-2")}>
-              <h3 className="font-serif text-3xl leading-tight font-medium tracking-tight md:text-4xl">{s.title}</h3>
-              <p className="text-muted-foreground">{s.body}</p>
-              <ul className="space-y-2.5">
-                {s.points.map((point) => (
-                  <li key={point} className="flex gap-2.5 text-sm">
-                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="min-w-0 rounded-2xl bg-[#e5eaf2] p-2 sm:p-5">{s.visual}</div>
-          </div>
-        ))}
-      </div>
+        <div className="grid items-center gap-8 md:grid-cols-2 lg:gap-12">
+          <figure className="overflow-hidden rounded-[1rem]">
+            <Image
+              src="/marketing/features-dashboard.webp"
+              width={1128}
+              height={960}
+              sizes="(min-width: 1280px) 552px, (min-width: 1024px) calc((100vw - 112px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 32px)"
+              alt="Alison Burgess dashboard preview showing sample matters, court deadlines, and billing."
+              className="block h-auto w-full"
+            />
+          </figure>
 
-      <div className="mt-14 md:mt-20">
-        <h3 className="text-center font-serif text-2xl font-semibold tracking-[-0.01em]">Tools for the rest of the workday</h3>
-        <ul className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {moreFeatures.map(({ icon: Icon, title, body }) => (
-            <li key={title} className="border-t pt-5">
-              <span className="flex size-10 items-center justify-center rounded-lg bg-navy/5 text-navy">
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <h4 className="mt-4 font-medium">{title}</h4>
-              <p className="mt-1.5 text-sm text-muted-foreground">{body}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Section>
+          <ul className="flex min-w-0 flex-col gap-8 lg:gap-12">
+            {features.map(({ icon: Icon, title, description, link, href }) => (
+              <li key={href} className="flex items-start gap-4">
+                <span className="shrink-0 rounded-[0.75rem] border border-border p-3">
+                  <Icon aria-hidden className="size-6" />
+                </span>
+                <div className="flex min-w-0 flex-col items-start gap-4 pt-1">
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-lg font-medium">{title}</h3>
+                    <p className="text-base text-muted-foreground">{description}</p>
+                  </div>
+                  <a
+                    href={href}
+                    className="group inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-blue-600 hover:text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+                  >
+                    {link}
+                    <ArrowRight aria-hidden className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1" />
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </RevealOnScroll>
+    </section>
   );
 }
