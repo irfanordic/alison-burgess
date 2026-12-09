@@ -1,5 +1,6 @@
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { RevealOnScroll } from "./reveal-on-scroll";
 import { Section, SectionHeading } from "./section";
+import "./faq.css";
 
 const questions = [
   {
@@ -39,25 +40,25 @@ const questions = [
 export function Faq() {
   return (
     <Section id="faq">
-      <div className="grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:gap-20">
-        <SectionHeading
-          align="left"
-          title="Frequently asked questions"
-          intro="Something else on your mind? Ask during the pilot; we read every message."
-        />
-        <Accordion className="rounded-2xl border bg-card px-4 sm:px-6">
-          {questions.map(({ q, a }) => (
-            <AccordionItem key={q} value={q}>
-              <AccordionTrigger className="gap-4 py-5 text-base hover:no-underline">
-                {q}
-              </AccordionTrigger>
-              <AccordionContent className="pr-8 pb-5 text-base text-muted-foreground">
-                {a}
-              </AccordionContent>
-            </AccordionItem>
+      <SectionHeading
+        title="Frequently asked questions"
+        intro="Something else on your mind? Ask during the pilot; we read every message."
+      />
+      <RevealOnScroll className="mx-auto mt-10 max-w-[53rem] sm:mt-12" selector=".faq-card" enterClass="faq-card-enter">
+        <ol role="list" className="grid gap-4 md:grid-cols-2">
+          {questions.map(({ q, a }, index) => (
+            <li key={q} className="faq-card min-w-0 rounded-lg border bg-card p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-navy/10 text-sm font-semibold text-navy">
+                  {index + 1}
+                </span>
+                <h3 className="pt-0.5 font-serif text-2xl leading-tight font-medium tracking-tight text-pretty">{q}</h3>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-pretty text-muted-foreground">{a}</p>
+            </li>
           ))}
-        </Accordion>
-      </div>
+        </ol>
+      </RevealOnScroll>
     </Section>
   );
 }
