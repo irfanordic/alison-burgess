@@ -1,52 +1,79 @@
+import { ArrowUpRight, CircleHelp, Download, GitFork, Globe } from "lucide-react";
 import Link from "next/link";
-import { Container, Logo } from "./section";
+import { Logo } from "./section";
+import { FooterReveal } from "./footer-reveal";
 import { navItems } from "./site-header";
+import "./site-footer.css";
+
+const quickLinks = [
+  { label: "GitHub", href: "https://github.com/irfanordic", icon: GitFork },
+  { label: "Personal Website", href: "https://irfan.mekiki.tech/", icon: Globe },
+  { label: "Downloads", href: "/#downloads", icon: Download },
+  { label: "FAQ", href: "/#faq", icon: CircleHelp },
+];
+
+const resourceAnchors = ["#downloads", "#security", "#faq"];
+const groups = [
+  { title: "Product", links: navItems.filter(({ href }) => !resourceAnchors.includes(href)) },
+  {
+    title: "Account",
+    links: [
+      { label: "Log in", href: "/login" },
+      { label: "Create your firm account", href: "/register" },
+    ],
+  },
+  { title: "Resources", links: navItems.filter(({ href }) => resourceAnchors.includes(href)) },
+];
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-muted">
-      <Container className="grid gap-8 py-12 md:grid-cols-[1.5fr_1fr_1fr]">
-        <div className="space-y-4">
-          <Logo />
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Practice management for solo lawyers in estate planning, probate, guardianship and mental-health defense.
-          </p>
+    <FooterReveal>
+      <div className="footer-glow" aria-hidden="true" />
+      <div className="footer-content">
+        <nav className="footer-tiles" aria-label="Quick links" data-footer-enter>
+          {quickLinks.map(({ label, href, icon: Icon }) => (
+            <Link key={href} href={href} className="footer-tile">
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <span>{label}</span>
+              <ArrowUpRight className="footer-arrow size-4 shrink-0" aria-hidden="true" />
+            </Link>
+          ))}
+        </nav>
+
+        <div className="footer-columns">
+          <div className="footer-brand" data-footer-enter>
+            <Link href="/" aria-label="Alison Burgess home" className="inline-flex">
+              <Logo />
+            </Link>
+            <p className="mt-4 max-w-72 text-sm leading-relaxed text-muted-foreground">
+              Practice management for solo lawyers in estate planning, probate, guardianship and mental-health defense.
+            </p>
+            <p className="mt-4 text-sm text-muted-foreground">© 2026 Alison Burgess</p>
+          </div>
+
+          {groups.map(({ title, links }) => (
+            <nav key={title} aria-label={title} data-footer-enter>
+              <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+              <ul role="list" className="mt-3 space-y-2 text-sm text-muted-foreground">
+                {links.map(({ label, href }) => (
+                  <li key={href}>
+                    <Link href={href.startsWith("#") ? `/${href}` : href} className="inline-block py-0.5">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
 
-        <nav aria-label="Product">
-          <h2 className="text-sm font-medium">Product</h2>
-          <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-            {navItems.map((item) => (
-              <li key={item.href}>
-                <a href={item.href} className="hover:text-foreground">
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <nav aria-label="Account">
-          <h2 className="text-sm font-medium">Account</h2>
-          <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-            <li>
-              <Link href="/login" className="hover:text-foreground">
-                Log in
-              </Link>
-            </li>
-            <li>
-              <Link href="/register" className="hover:text-foreground">
-                Create your firm account
-              </Link>
-            </li>
-          </ul>
-        </nav>
-      </Container>
-
-      <Container className="flex flex-col gap-2 border-t py-6 text-xs text-muted-foreground md:flex-row md:justify-between">
-        <p>© 2026 Alison Burgess</p>
-        <p>Software, not a law firm. Always verify computed deadlines against the governing statute or rule.</p>
-      </Container>
-    </footer>
+        <p className="footer-notice text-xs leading-relaxed text-muted-foreground">
+          Software, not a law firm. Always verify computed deadlines against the governing statute or rule.
+        </p>
+        <div className="footer-wordmark" aria-hidden="true">
+          <span data-footer-enter>Alison Burgess</span>
+        </div>
+      </div>
+    </FooterReveal>
   );
 }
