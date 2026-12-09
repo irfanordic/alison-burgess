@@ -1,28 +1,29 @@
 import { ArrowRight } from "lucide-react";
+import { CtaWorkflowArt } from "./cta-workflow-art";
 import { Container, CtaLink } from "./section";
 
 export function FinalCta() {
   return (
-    <section className="py-12 sm:py-16">
+    <section aria-labelledby="final-cta-title" className="py-12 sm:py-16 lg:py-20">
       <Container>
-        <div className="rounded-2xl bg-navy-strong px-6 py-12 text-white sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-8">
-          <div>
-            <h2 className="font-serif text-4xl leading-none font-medium tracking-tight text-balance md:text-5xl">
+        <div className="rounded-lg bg-muted/70 px-4 pt-12 pb-3 sm:px-8 sm:pt-16 lg:pt-20">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-sm font-medium text-navy">Free during the pilot</p>
+            <h2 id="final-cta-title" className="mt-4 font-serif text-4xl leading-[1.03] font-medium tracking-[-0.04em] text-balance sm:text-5xl lg:text-6xl">
               Open your first matter.
             </h2>
-            <p className="mt-4 text-white/80">
-              Set up your firm in a few minutes, free during the pilot.
-            </p>
+            <p className="mt-4 text-lg text-muted-foreground">Set up your firm in a few minutes.</p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3 sm:mt-8">
+              <CtaLink href="/register">
+                Create your firm account
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </CtaLink>
+              <CtaLink href="/login" variant="secondary">
+                Log in
+              </CtaLink>
+            </div>
           </div>
-          <div className="mt-6 flex flex-wrap gap-3 lg:mt-0">
-            <CtaLink href="/register" variant="light">
-              Create your firm account
-              <ArrowRight className="size-4" aria-hidden />
-            </CtaLink>
-            <CtaLink href="/login" variant="ghostLight">
-              Log in
-            </CtaLink>
-          </div>
+          <CtaWorkflowArt />
         </div>
       </Container>
     </section>
