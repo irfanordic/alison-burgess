@@ -1,0 +1,112 @@
+.problem-section {
+  --foreground: #030712;
+  --muted: #f3f4f6;
+  --muted-foreground: #4b5563;
+  --border: #e5e7eb;
+  color: var(--foreground);
+}
+
+.problem-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0a0a0a;
+}
+
+.problem-aurora::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 300%;
+  background: url("/marketing/problem/aurora.webp") left center / 50% auto repeat-x;
+}
+
+.problem-disclosure {
+  position: relative;
+  align-content: center;
+  width: 100%;
+  padding: 1.5rem;
+  border-radius: inherit;
+  text-align: center;
+}
+
+.problem-disclosure summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.problem-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+.problem-disclosure summary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+}
+
+.problem-disclosure summary:focus-visible {
+  outline: none;
+}
+
+.problem-disclosure summary:focus-visible::after {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.problem-description {
+  max-width: 20rem;
+  margin-inline: auto;
+  padding-top: 0.5rem;
+}
+
+.problem-disclosure::details-content {
+  overflow: clip;
+  block-size: 0;
+  opacity: 0;
+}
+
+.problem-disclosure[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+.problem-disclosure-compact {
+  padding-block: 0.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .problem-aurora::before {
+    animation: problem-aurora-drift 9s linear infinite;
+  }
+
+  @keyframes problem-aurora-drift {
+    to { transform: translateX(-50%); }
+  }
+
+  .problem-enter {
+    animation: problem-rise 550ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .problem-section li.problem-enter {
+    animation-name: problem-card-rise;
+  }
+
+  .problem-disclosure::details-content {
+    interpolate-size: allow-keywords;
+    transition: block-size 500ms ease-out, opacity 500ms ease-out, content-visibility 500ms allow-discrete;
+  }
+
+  @keyframes problem-rise {
+    from { opacity: 0; transform: translateY(24px); }
+  }
+
+  @keyframes problem-card-rise {
+    from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  }
+}
