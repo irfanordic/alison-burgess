@@ -1,10 +1,9 @@
 import { Boxes, Sparkles, Zap } from "lucide-react";
-import { Google_Sans } from "next/font/google";
 import Image from "next/image";
-import { ProblemDisclosure, ProblemMosaic } from "./problem-interactions";
+import { googleSans } from "./marketing-fonts";
+import { ProblemDisclosure } from "./problem-interactions";
+import { RevealOnScroll } from "./reveal-on-scroll";
 import "./problem.css";
-
-const googleSans = Google_Sans({ subsets: ["latin"], display: "swap", preload: false, adjustFontFallback: false });
 
 export function Problem() {
   return (
@@ -13,7 +12,11 @@ export function Problem() {
       aria-labelledby="problem-heading"
       className={`problem-section scroll-mt-20 bg-white py-12 md:py-20 lg:py-24 ${googleSans.className}`}
     >
-      <ProblemMosaic>
+      <RevealOnScroll
+        className="mx-auto max-w-7xl px-4 md:px-8 xl:px-16"
+        selector=":scope > header, :scope > ul > li"
+        enterClass="problem-enter"
+      >
         <header className="mx-auto mb-12 flex max-w-4xl flex-col items-center gap-4 text-center md:mb-16">
           <span className="rounded-full border border-border px-3 py-1 text-sm">Why casework gets complicated</span>
           <h2 id="problem-heading" className="text-3xl leading-tight font-medium tracking-tight text-balance sm:text-4xl lg:text-5xl">
@@ -115,7 +118,7 @@ export function Problem() {
             </div>
           </li>
         </ul>
-      </ProblemMosaic>
+      </RevealOnScroll>
     </section>
   );
 }
