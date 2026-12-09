@@ -1,0 +1,11 @@
+@font-face {
+  font-family: "Geist Serif";
+  src: url("/marketing/fonts/geist-serif/GeistSerif-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.workflow-heading {
+  font-family: "Geist Serif", ui-serif, Georgia, serif;
+}
