@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { backendGet, getCurrentUser } from "@/lib/server-api";
+import { deadlinesToCheck, openTasks } from "@/lib/matter-tabs";
 import { formatMoney } from "@/lib/time";
 import type { EmailFiling, GmailStatus, Matter, MatterBilling, MatterDeadlines, MatterDocument, MatterEvent, MatterTime, RunningTimer, Stage, Task, Team } from "@/lib/types";
 import { BillingPanel } from "./billing-panel";
@@ -17,6 +18,7 @@ import { DeadlinesPanel } from "./deadlines-panel";
 import { DocumentsPanel } from "./documents-panel";
 import { EmailsPanel } from "./emails-panel";
 import { EventsPanel } from "./events-panel";
+import { type MatterTabSpec, MatterTabs } from "./matter-tabs";
 import { ParticipantsPanel } from "./participants-panel";
 import { ReopenMatterButton } from "./reopen-matter-button";
 import { StagePanel } from "./stage-panel";
@@ -63,15 +65,161 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
   const canSeeBilling = me.abilities.includes("view-billing");
   const showBilling = canSeeBilling && billing.status === 200 && Boolean(billing.data);
   const clients = (matter.participants ?? []).filter((p) => p.role === "client").map((p) => p.contact);
-  const sections = [
-    { id: "deadlines", label: "Deadlines" },
-    { id: "hearings", label: "Hearings" },
-    { id: "tasks", label: "Tasks" },
-    { id: "time", label: "Time" },
-    ...(showBilling ? [{ id: "billing", label: "Billing" }] : []),
-    { id: "documents", label: "Documents" },
-    { id: "emails", label: "Emails" },
-    { id: "people", label: "People" },
+  const tabs: MatterTabSpec[] = [
+    {
+      value: "deadlines",
+      label: "Deadlines & hearings",
+      count: isOpen ? deadlinesToCheck(deadlines.data?.deadlines ?? []) : 0,
+      countLabel: "to confirm",
+      alert: true,
+      panel: (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base"><h2>Deadlines</h2></CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DeadlinesPanel
+                // Remount with fresh data when the server data changes (e.g. after a stage move refreshes the page).
+                key={JSON.stringify(deadlines.data)}
+                matterId={matter.id}
+                initial={deadlines.data ?? { key_dates: [], deadlines: [] }}
+                editable={isOpen}
+                canConfirm={me.abilities.includes("confirm-deadlines")}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base"><h2>Hearings &amp; meetings</h2></CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EventsPanel
+                key={JSON.stringify(events.data)}
+                matterId={matter.id}
+                initial={events.data?.data ?? []}
+                today={events.data?.today ?? matter.opened_on}
+                editable={isOpen}
+              />
+            </CardContent>
+          </Card>
+        </>
+      ),
+    },
+    {
+      value: "tasks",
+      label: "Tasks",
+      count: openTasks(tasks.data?.data ?? []),
+      countLabel: "open",
+      panel: (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base"><h2>Tasks</h2></CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TasksPanel
+              key={JSON.stringify(tasks.data)}
+              matterId={matter.id}
+              initial={tasks.data?.data ?? []}
+              members={team.data?.members ?? []}
+              editable={isOpen}
+            />
+          </CardContent>
+        </Card>
+      ),
+    },
+    {
+      value: "time",
+      label: showBilling ? "Time & billing" : "Time",
+      panel: (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base"><h2>Time</h2></CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Not tied to isOpen either: the closing letter is still work to log. */}
+              <TimePanel
+                key={JSON.stringify(time.data)}
+                matter={{ id: matter.id, reference: matter.reference, title: matter.title, payer_type: matter.payer_type }}
+                initial={time.data ?? { data: [], totals: { minutes: 0, hours: "0.0", billable_minutes: 0, billable_hours: "0.0" }, today: matter.opened_on }}
+                timer={timer.data?.data ?? null}
+                canSeeBilling={canSeeBilling}
+              />
+            </CardContent>
+          </Card>
+          {showBilling && billing.data && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base"><h2>Billing</h2></CardTitle>
+              </CardHeader>
+              <CardContent>
+                <BillingPanel key={JSON.stringify(billing.data)} matterId={matter.id} payer={matter.payer_type} initial={billing.data} />
+              </CardContent>
+            </Card>
+          )}
+        </>
+      ),
+    },
+    {
+      value: "documents",
+      label: "Documents",
+      count: documents.data?.data.length ?? 0,
+      countLabel: "uploaded",
+      panel: (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base"><h2>Documents</h2></CardTitle>
+          </CardHeader>
+          <CardContent>
+            {/* Not tied to isOpen: a closed matter still receives the final decree or the signed will. */}
+            <DocumentsPanel
+              key={JSON.stringify(documents.data)}
+              matterId={matter.id}
+              initial={documents.data?.data ?? []}
+              folders={documents.data?.folders ?? []}
+            />
+          </CardContent>
+        </Card>
+      ),
+    },
+    {
+      value: "emails",
+      label: "Emails",
+      count: emails.data?.data.length ?? 0,
+      countLabel: "filed",
+      panel: (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base"><h2>Emails</h2></CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EmailsPanel
+              key={JSON.stringify(emails.data)}
+              matterId={matter.id}
+              initial={emails.data?.data ?? []}
+              gmailConnected={Boolean(gmail.data?.account && !gmail.data.account.needs_reconnect)}
+            />
+          </CardContent>
+        </Card>
+      ),
+    },
+    {
+      value: "people",
+      label: "People",
+      count: matter.participants?.length ?? 0,
+      countLabel: "involved",
+      panel: (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base"><h2>People involved</h2></CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ParticipantsPanel matterId={matter.id} participants={matter.participants ?? []} editable={isOpen} />
+          </CardContent>
+        </Card>
+      ),
+    },
   ];
 
   const details: [string, React.ReactNode][] = [
@@ -141,131 +289,8 @@ async function MatterDetail({ params }: { params: PageProps<"/matters/[id]">["pa
         </div>
       </div>
 
-      <nav aria-label="Sections of this matter" className="sticky top-0 z-10 -mx-1 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur">
-        <ul className="flex gap-1 text-sm whitespace-nowrap">
-          {sections.map((section) => (
-            <li key={section.id}>
-              <a href={`#${section.id}`} className="inline-block rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
-                {section.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="min-w-0 space-y-6">
-          <Card id="deadlines" className="scroll-mt-16">
-            <CardHeader>
-              <CardTitle className="text-base"><h2>Deadlines</h2></CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DeadlinesPanel
-                // Remount with fresh data when the server data changes (e.g. after a stage move refreshes the page).
-                key={JSON.stringify(deadlines.data)}
-                matterId={matter.id}
-                initial={deadlines.data ?? { key_dates: [], deadlines: [] }}
-                editable={isOpen}
-                canConfirm={me.abilities.includes("confirm-deadlines")}
-              />
-            </CardContent>
-          </Card>
-
-          <Card id="hearings" className="scroll-mt-16">
-            <CardHeader>
-              <CardTitle className="text-base"><h2>Hearings &amp; meetings</h2></CardTitle>
-            </CardHeader>
-            <CardContent>
-              <EventsPanel
-                key={JSON.stringify(events.data)}
-                matterId={matter.id}
-                initial={events.data?.data ?? []}
-                today={events.data?.today ?? matter.opened_on}
-                editable={isOpen}
-              />
-            </CardContent>
-          </Card>
-
-          <Card id="tasks" className="scroll-mt-16">
-            <CardHeader>
-              <CardTitle className="text-base"><h2>Tasks</h2></CardTitle>
-            </CardHeader>
-            <CardContent>
-              <TasksPanel
-                key={JSON.stringify(tasks.data)}
-                matterId={matter.id}
-                initial={tasks.data?.data ?? []}
-                members={team.data?.members ?? []}
-                editable={isOpen}
-              />
-            </CardContent>
-          </Card>
-
-          <Card id="time" className="scroll-mt-16">
-            <CardHeader>
-              <CardTitle className="text-base"><h2>Time</h2></CardTitle>
-            </CardHeader>
-            <CardContent>
-              {/* Not tied to isOpen either: the closing letter is still work to log. */}
-              <TimePanel
-                key={JSON.stringify(time.data)}
-                matter={{ id: matter.id, reference: matter.reference, title: matter.title, payer_type: matter.payer_type }}
-                initial={time.data ?? { data: [], totals: { minutes: 0, hours: "0.0", billable_minutes: 0, billable_hours: "0.0" }, today: matter.opened_on }}
-                timer={timer.data?.data ?? null}
-                canSeeBilling={canSeeBilling}
-              />
-            </CardContent>
-          </Card>
-
-          {showBilling && billing.data && (
-            <Card id="billing" className="scroll-mt-16">
-              <CardHeader>
-                <CardTitle className="text-base"><h2>Billing</h2></CardTitle>
-              </CardHeader>
-              <CardContent>
-                <BillingPanel key={JSON.stringify(billing.data)} matterId={matter.id} payer={matter.payer_type} initial={billing.data} />
-              </CardContent>
-            </Card>
-          )}
-
-          <Card id="documents" className="scroll-mt-16">
-            <CardHeader>
-              <CardTitle className="text-base"><h2>Documents</h2></CardTitle>
-            </CardHeader>
-            <CardContent>
-              {/* Not tied to isOpen: a closed matter still receives the final decree or the signed will. */}
-              <DocumentsPanel
-                key={JSON.stringify(documents.data)}
-                matterId={matter.id}
-                initial={documents.data?.data ?? []}
-                folders={documents.data?.folders ?? []}
-              />
-            </CardContent>
-          </Card>
-
-          <Card id="emails" className="scroll-mt-16">
-            <CardHeader>
-              <CardTitle className="text-base"><h2>Emails</h2></CardTitle>
-            </CardHeader>
-            <CardContent>
-              <EmailsPanel
-                key={JSON.stringify(emails.data)}
-                matterId={matter.id}
-                initial={emails.data?.data ?? []}
-                gmailConnected={Boolean(gmail.data?.account && !gmail.data.account.needs_reconnect)}
-              />
-            </CardContent>
-          </Card>
-
-          <Card id="people" className="scroll-mt-16">
-            <CardHeader>
-              <CardTitle className="text-base"><h2>People involved</h2></CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ParticipantsPanel matterId={matter.id} participants={matter.participants ?? []} editable={isOpen} />
-            </CardContent>
-          </Card>
-        </div>
+        <MatterTabs tabs={tabs} />
 
         <div className="space-y-6">
           <Card>
